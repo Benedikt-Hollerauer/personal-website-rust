@@ -11,7 +11,6 @@ type Timeline = {
   start_date: string
   end_date: string | null
   order: number
-  emoji: string | null
   created_at: string
   updated_at: string
 }
@@ -81,7 +80,6 @@ export function TimelineAdminPage() {
       const normalizedData = {
         ...data,
         order: Number(data.order) || 0,
-        emoji: data.emoji ?? '',
       }
 
       const response = await fetchAuthenticated(url, {
@@ -106,12 +104,10 @@ export function TimelineAdminPage() {
     { name: 'start_date', label: 'Start Date', type: 'date', required: true },
     { name: 'end_date', label: 'End Date', type: 'date', required: false },
     { name: 'order', label: 'Order', type: 'number', required: true },
-    { name: 'emoji', label: 'Emoji', type: 'text', required: false, placeholder: 'Optional emoji' },
   ]
 
   const columns: GridColumn<Timeline>[] = [
     { key: 'title', label: 'Title' },
-    { key: 'emoji', label: 'Emoji' },
     {
       key: 'start_date',
       label: 'Period',

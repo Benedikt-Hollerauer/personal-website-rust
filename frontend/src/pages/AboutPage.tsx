@@ -27,7 +27,6 @@ type TimelineItem = {
   description: string
   start_date: string
   order: number
-  emoji: string | null
 }
 
 function normalizeExternalLink(value: string | null): string | undefined {
@@ -321,12 +320,6 @@ export function AboutPage() {
               {/* Timeline items */}
               {workHistory.map((item, index) => {
                 const isLeft = index % 2 === 0
-                const title = (
-                  <>
-                    {item.emoji && <span className="emoji" aria-hidden="true">{item.emoji}</span>}{' '}
-                    {item.title}
-                  </>
-                )
 
                 return (
                   <div key={item.id} className={styles.timelineItem}>
@@ -343,14 +336,14 @@ export function AboutPage() {
                     {/* Card */}
                     <div className={`${styles.timelineCardWrap} ${isLeft ? styles.timelineCardLeft : styles.timelineCardRight}`}>
                       <BackgroundCard as="div" size="md" className={styles.timelineCard}>
-                        <div className={styles.timelineCardTitle}>{title}</div>
+                        <div className={styles.timelineCardTitle}>{item.title}</div>
                         <p className={styles.timelineCardText}>{item.description}</p>
                       </BackgroundCard>
                     </div>
 
                     {/* Role label */}
                     <div className={`${styles.timelineRoleLabel} ${isLeft ? styles.timelineRoleLabelRight : styles.timelineRoleLabelLeft}`}>
-                      {title}
+                      {item.title}
                     </div>
                   </div>
                 )
