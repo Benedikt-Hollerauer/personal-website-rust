@@ -6,8 +6,6 @@
   --nav-rail-button-size: 4.2rem;
   --nav-rail-label-inline-size: 5rem;
   --nav-rail-label-block-size: 2.25rem;
-  --nav-rail-bottom-extra: 3.75rem;
-  --nav-rail-bottom-extra-mobile: 3.2rem;
   height: 100vh;
   height: 100dvh;
   display: grid;
@@ -41,7 +39,6 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: var(--section-content-padding, 0);
-  -webkit-overflow-scrolling: touch;
 }
 
 .content > * {
@@ -57,7 +54,7 @@
 }
 
 .railBottom {
-  padding-bottom: calc(var(--section-block-space) + var(--nav-rail-button-size) + var(--nav-rail-label-block-size) + var(--nav-rail-bottom-extra));
+  padding-bottom: calc(var(--section-block-space) + var(--nav-rail-button-size) + var(--nav-rail-label-block-size));
 }
 
 .railLeft {
@@ -140,44 +137,6 @@
 
 @media (max-width: 1100px) {
   .layout {
-    --section-space: clamp(1.5rem, 4vw, 4.5rem);
-    --section-block-space: clamp(2.2rem, 4.8vh, 3.2rem);
-    --section-title-gap: var(--section-block-space);
-    --nav-rail-button-size: 3.9rem;
-    --nav-rail-label-inline-size: 4.4rem;
-    --nav-rail-label-block-size: 2rem;
-    padding: var(--section-block-space) var(--section-space);
-    row-gap: 1.4rem;
-  }
-
-  .railTop {
-    padding-top: calc(var(--section-block-space) + var(--nav-rail-button-size) + var(--nav-rail-label-block-size));
-  }
-
-  .railBottom {
-    padding-bottom: calc(var(--section-block-space) + var(--nav-rail-button-size) + var(--nav-rail-label-block-size) + var(--nav-rail-bottom-extra-mobile));
-  }
-
-  .layoutLeft,
-  .layoutRight {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'title'
-      'content';
-  }
-
-  .layoutLeft .title,
-  .layoutRight .title,
-  .layoutTop .title {
-    justify-self: start;
-    text-align: left;
-    inline-size: auto;
-    white-space: normal;
-  }
-}
-
-@media (max-width: 1100px) {
-  .layout {
     --section-block-space: clamp(1.2rem, 3.4vh, 2rem);
     --section-title-gap: clamp(0.65rem, 2vh, 1rem);
     padding: var(--section-block-space) 1.5rem;
@@ -203,6 +162,8 @@
     justify-self: center;
     text-align: center;
     margin-inline: auto;
+    inline-size: auto;
+    white-space: normal;
   }
 
   .railTop,

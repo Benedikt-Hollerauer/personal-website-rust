@@ -36,6 +36,8 @@ export function ParticleBackground() {
     let dots: Dot[] = []
     let W = 0
     let H = 0
+    // Reduced motion: draw a single still frame (and again after a resize)
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const resize = () => {
       W = canvas.width = window.innerWidth
@@ -56,7 +58,7 @@ export function ParticleBackground() {
       ctx.clearRect(0, 0, W, H)
 
       const dark = isDark()
-      const rgb = dark ? '139,92,246' : '124,58,237'
+      const rgb = dark ? '138,180,248' : '26,86,196'
       const dotAlpha = dark ? 0.46 : 0.39
       const lineMaxAlpha = dark ? 0.33 : 0.26
 
@@ -87,22 +89,27 @@ export function ParticleBackground() {
         }
       }
 
-      raf = requestAnimationFrame(frame)
+      if (!reduceMotion) raf = requestAnimationFrame(frame)
     }
 
     const onResize = () => {
       resize()
       spawn()
+      if (reduceMotion) frame()
     }
 
     resize()
     spawn()
     frame()
     window.addEventListener('resize', onResize)
+    // The still frame doesn't redraw by itself: repaint it in the new theme's colours
+    const themeObserver = new MutationObserver(frame)
+    if (reduceMotion) themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] })
 
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
+      themeObserver.disconnect()
     }
   }, [])
 

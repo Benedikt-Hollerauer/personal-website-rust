@@ -1,4 +1,4 @@
-Hey {{name}}! 👋
+Hey! 👋
 
 Thanks for your message — I've received it and will get back to you within a day or two. 😊
 

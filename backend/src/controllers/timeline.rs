@@ -3,6 +3,7 @@
 #![allow(clippy::unused_async)]
 use loco_rs::prelude::*;
 use crate::models::_entities::timelines::{Entity as Timelines, ActiveModel};
+use crate::models::users;
 use sea_orm::{ActiveModelTrait, Set};
 use serde::{Deserialize, Serialize};
 
@@ -36,6 +37,7 @@ pub async fn list(State(ctx): State<AppContext>) -> Result<Response> {
 
 #[debug_handler]
 pub async fn create(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Json(params): Json<CreateTimelineParams>,
 ) -> Result<Response> {
@@ -74,6 +76,7 @@ pub async fn get_item(
 
 #[debug_handler]
 pub async fn update_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
     Json(params): Json<UpdateTimelineParams>,
@@ -115,6 +118,7 @@ pub async fn update_item(
 
 #[debug_handler]
 pub async fn delete_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
 ) -> Result<Response> {
@@ -127,19 +131,9 @@ pub async fn delete_item(
     format::json(serde_json::json!({"success": true}))
 }
 
-#[debug_handler]
-pub async fn get_work_history(State(ctx): State<AppContext>) -> Result<Response> {
-    let items = Timelines::find().all(&ctx.db).await?;
-    format::json(serde_json::json!({
-        "history": items,
-        "timeline": items,
-        "items": items
-    }))
-}
-
 pub fn routes() -> Routes {
     Routes::new()
-        .add("/api/work-history", get(get_work_history))
+        .add("/api/work-history", get(list))
         .add("/api/timeline", get(list))
         .add("/api/timeline", post(create))
         .add("/api/timeline/{id}", get(get_item))

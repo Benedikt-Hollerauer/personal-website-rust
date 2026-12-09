@@ -3,6 +3,7 @@
 #![allow(clippy::unused_async)]
 use loco_rs::prelude::*;
 use crate::models::_entities::projects::{Entity as Projects, ActiveModel, Column};
+use crate::models::users;
 use sea_orm::{ActiveModelTrait, Set, QueryOrder};
 use serde::{Deserialize, Serialize};
 
@@ -53,6 +54,7 @@ pub async fn get_active(State(ctx): State<AppContext>) -> Result<Response> {
 
 #[debug_handler]
 pub async fn create(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Json(params): Json<CreateProjectParams>,
 ) -> Result<Response> {
@@ -87,6 +89,7 @@ pub async fn get_project(
 
 #[debug_handler]
 pub async fn update_project(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
     Json(params): Json<UpdateProjectParams>,
@@ -132,6 +135,7 @@ pub async fn update_project(
 
 #[debug_handler]
 pub async fn delete_project(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
 ) -> Result<Response> {

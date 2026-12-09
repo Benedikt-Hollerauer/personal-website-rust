@@ -1,26 +1,21 @@
-.overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
 .modal {
   background: var(--bg-surface);
-  border-radius: 8px;
+  color: var(--text-primary);
+  border-radius: 12px;
   width: 100%;
   max-width: 600px;
   max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
   border: 1px solid var(--border-subtle);
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .header {
@@ -53,12 +48,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
-  transition: all 0.2s ease;
+  border-radius: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .closeButton:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--bg-surface-hover);
   color: var(--text-primary);
 }
 
@@ -99,25 +94,21 @@
 }
 
 .input,
-.textarea,
-.select {
+.textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border-medium);
-  border-radius: 4px;
+  border-radius: 6px;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s;
 }
 
 .input:focus,
-.textarea:focus,
-.select:focus {
-  outline: none;
-  border-color: var(--accent-neon);
-  box-shadow: 0 0 0 3px var(--accent-neon-dim);
+.textarea:focus {
+  border-color: var(--accent-primary);
 }
 
 .textarea {
@@ -125,66 +116,42 @@
   min-height: 100px;
 }
 
-.select {
-  cursor: pointer;
-}
-
 .button {
   padding: 10px 20px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s;
 }
 
 .buttonPrimary {
   background-color: var(--accent-primary);
-  color: var(--text-primary);
+  color: var(--accent-contrast);
   min-width: 120px;
-  text-transform: uppercase;
   font-weight: 600;
 }
 
 .buttonPrimary:hover {
   background-color: var(--accent-hover);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
 }
 
 .buttonPrimary:disabled {
-  background-color: rgba(139, 92, 246, 0.4);
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .buttonSecondary {
-  background-color: var(--bg-surface-hover);
+  background-color: transparent;
   color: var(--text-primary);
   border: 1px solid var(--border-medium);
-  text-transform: uppercase;
   font-weight: 600;
 }
 
 .buttonSecondary:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-.dateInput {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-medium);
-  border-radius: 4px;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.dateInput:focus {
-  outline: none;
-  border-color: var(--accent-neon);
-  box-shadow: 0 0 0 3px var(--accent-neon-dim);
+  background-color: var(--bg-surface-hover);
 }
 
 .checkboxContainer {
@@ -197,7 +164,7 @@
   width: 18px;
   height: 18px;
   cursor: pointer;
-  accent-color: var(--accent-neon);
+  accent-color: var(--accent-primary);
 }
 
 .error {
@@ -216,7 +183,6 @@
   .modal {
     max-width: 100%;
     border-radius: 0;
-    max-height: 100vh;
   }
 
   .footer {

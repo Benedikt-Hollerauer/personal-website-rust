@@ -10,7 +10,6 @@ type PageSectionLayoutProps = {
   children: ReactNode
   className?: string
   navRail?: NavRailPosition
-  ariaLabel?: string
 }
 
 const POSITION_CLASS: Record<TitlePosition, string> = {
@@ -33,7 +32,6 @@ export function PageSectionLayout({
   children,
   className,
   navRail = 'none',
-  ariaLabel,
 }: PageSectionLayoutProps) {
   const composedClassName = [
     styles.layout,
@@ -46,7 +44,7 @@ export function PageSectionLayout({
     .join(' ')
 
   return (
-    <section className={composedClassName} aria-label={ariaLabel ?? (title ? `${title} section` : undefined)}>
+    <section className={composedClassName}>
       {title && <h1 className={styles.title}>{title}</h1>}
       <div className={styles.content} data-page-content-scroll="true">
         {children}

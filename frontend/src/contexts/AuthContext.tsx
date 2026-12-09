@@ -5,19 +5,18 @@ import {
   useEffect,
 } from 'react'
 import type { ReactNode } from 'react'
+import { getAuthToken } from '../utils/api'
 
 interface LoginResponse {
   token: string
   pid: string
   name: string
-  is_verified: boolean
 }
 
 interface User {
   pid: string
   name: string
   email: string
-  is_verified: boolean
 }
 
 interface AuthContextType {
@@ -26,23 +25,19 @@ interface AuthContextType {
   isAuthReady: boolean
   login: (email: string, password: string, remember: boolean) => Promise<void>
   logout: () => void
-  getToken: () => string | null
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
+  // A saved token counts as authenticated (optimistic) until /current rejects it
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!getAuthToken())
   const [user, setUser] = useState<User | null>(null)
-  const [isAuthReady, setIsAuthReady] = useState<boolean>(false)
+  const [isAuthReady, setIsAuthReady] = useState(() => !getAuthToken())
 
   useEffect(() => {
-    // Check if user has a saved token
-    const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token')
+    const token = getAuthToken()
     if (token) {
-      // Set authenticated immediately (optimistic)
-      setIsAuthenticated(true)
-      
       // Try to fetch current user data in background
       fetch('/api/auth/current', {
         headers: {
@@ -76,8 +71,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           setIsAuthReady(true)
         })
-    } else {
-      setIsAuthReady(true)
     }
   }, [])
 
@@ -105,7 +98,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pid: data.pid,
         name: data.name,
         email: email,
-        is_verified: data.is_verified,
       })
       setIsAuthenticated(true)
       setIsAuthReady(true)
@@ -123,17 +115,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAuthenticated(false)
   }
 
-  const getToken = () => {
-    return localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token')
-  }
-
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, isAuthReady, login, logout, getToken }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, isAuthReady, login, logout }}>
       {children}
     </AuthContext.Provider>
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the hook belongs with its provider
 export function useAuth() {
   const context = useContext(AuthContext)
   if (!context) {

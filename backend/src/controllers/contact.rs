@@ -8,17 +8,6 @@ use crate::mailers::contact::Contact;
 const RECAPTCHA_ACTION: &str = "contact_form_submit";
 const DEFAULT_RECAPTCHA_MIN_SCORE: f64 = 0.5;
 
-#[derive(Debug, Clone, Deserialize)]
-struct RecaptchaSettings {
-    secret_key: Option<String>,
-    min_score: Option<f64>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct AppSettings {
-    recaptcha: Option<RecaptchaSettings>,
-}
-
 #[derive(Deserialize)]
 pub struct ContactParams {
     pub name: String,
@@ -40,42 +29,17 @@ struct RecaptchaVerifyResponse {
     error_codes: Option<Vec<String>>,
 }
 
-fn app_settings(ctx: &AppContext) -> Option<AppSettings> {
-    ctx.config
-        .settings
-        .clone()
-        .and_then(|settings| serde_json::from_value::<AppSettings>(settings).ok())
-}
-
-fn recaptcha_secret_key(ctx: &AppContext) -> Option<String> {
+fn recaptcha_secret_key() -> Option<String> {
     std::env::var("RECAPTCHA_SECRET_KEY")
         .ok()
         .filter(|value| !value.trim().is_empty())
-        .or_else(|| {
-            app_settings(ctx)
-                .and_then(|settings| settings.recaptcha)
-                .and_then(|recaptcha| recaptcha.secret_key)
-                .filter(|value| !value.trim().is_empty())
-        })
 }
 
-fn recaptcha_min_score(ctx: &AppContext) -> f64 {
+fn recaptcha_min_score() -> f64 {
     std::env::var("RECAPTCHA_MIN_SCORE")
         .ok()
         .and_then(|value| value.parse::<f64>().ok())
-        .or_else(|| {
-            app_settings(ctx)
-                .and_then(|settings| settings.recaptcha)
-                .and_then(|recaptcha| recaptcha.min_score)
-        })
         .unwrap_or(DEFAULT_RECAPTCHA_MIN_SCORE)
-}
-
-fn to_loco_error<E>(err: E) -> Error
-where
-    E: std::error::Error + Send + Sync + 'static,
-{
-    Error::from(Box::new(err) as Box<dyn std::error::Error + Send + Sync>)
 }
 
 async fn verify_recaptcha(secret: &str, token: &str) -> Result<RecaptchaVerifyResponse> {
@@ -86,14 +50,14 @@ async fn verify_recaptcha(secret: &str, token: &str) -> Result<RecaptchaVerifyRe
         .form(&[("secret", secret), ("response", token)])
         .send()
         .await
-        .map_err(to_loco_error)?;
+        .map_err(Error::wrap)?;
 
-    let ok = sent.error_for_status().map_err(to_loco_error)?;
+    let ok = sent.error_for_status().map_err(Error::wrap)?;
 
     let parsed = ok
         .json::<RecaptchaVerifyResponse>()
         .await
-        .map_err(to_loco_error)?;
+        .map_err(Error::wrap)?;
 
     Ok(parsed)
 }
@@ -104,7 +68,7 @@ pub async fn send(State(ctx): State<AppContext>, Json(params): Json<ContactParam
         return bad_request("missing captcha token");
     }
 
-    let Some(secret) = recaptcha_secret_key(&ctx) else {
+    let Some(secret) = recaptcha_secret_key() else {
         return bad_request("missing RECAPTCHA_SECRET_KEY");
     };
 
@@ -114,7 +78,7 @@ pub async fn send(State(ctx): State<AppContext>, Json(params): Json<ContactParam
         return bad_request("captcha verification failed");
     }
 
-    let min_score = recaptcha_min_score(&ctx);
+    let min_score = recaptcha_min_score();
     let score = verify.score.unwrap_or_default();
     if score < min_score {
         tracing::warn!(score, min_score, "recaptcha score below threshold");
@@ -130,7 +94,7 @@ pub async fn send(State(ctx): State<AppContext>, Json(params): Json<ContactParam
 
     Contact::send_contact(&ctx, &params.name, &params.email, &params.message).await?;
 
-    if let Err(err) = Contact::send_autoreply(&ctx, &params.name, &params.email).await {
+    if let Err(err) = Contact::send_autoreply(&ctx, &params.email).await {
         tracing::warn!(?err, "autoreply failed — contact notification was sent");
     }
 

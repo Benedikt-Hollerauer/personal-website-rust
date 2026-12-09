@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
-import { fetchAuthenticated, uploadFile } from '../utils/api'
-import { FormModal, type FormField } from '../components/FormModal'
+import { fetchAuthenticated, saveOrder, uploadFile } from '../utils/api'
+import { FormModal, type FormField, type FormValues } from '../components/FormModal'
 import { AdminGrid, type GridColumn, type GridAction } from '../components/AdminGrid'
 import { AdminLayout } from '../components/AdminLayout'
 import styles from './ResourcesAdminPage.module.css'
 
-interface Resource {
+type Resource = {
   id: number
   title: string
   description: string
@@ -67,21 +67,9 @@ export function ResourcesAdminPage() {
     }
   }
 
-  const handleReorder = async (reorderedItems: Resource[]) => {
+  const handleReorder = (reorderedItems: Resource[]) => {
     setResources(reorderedItems)
-    try {
-      await Promise.all(
-        reorderedItems.map((item, index) =>
-          fetchAuthenticated(`/api/resources/${item.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ order: index + 1 }),
-          })
-        )
-      )
-    } catch (error) {
-      console.error('Failed to save order:', error)
-      await loadResources()
-    }
+    saveOrder('/api/resources', reorderedItems).catch(loadResources)
   }
 
   const handleToggleActive = async (resource: Resource) => {
@@ -98,11 +86,11 @@ export function ResourcesAdminPage() {
     }
   }
 
-  const handleSubmitForm = async (data: Record<string, any>) => {
+  const handleSubmitForm = async (data: FormValues) => {
     setIsSubmitting(true)
     try {
       if (data.resource_file instanceof File) {
-        const originalName = (data.resource_file as File).name
+        const originalName = data.resource_file.name
         const result = await uploadFile('resources', data.resource_file)
         data.resource_url = result.url
         data.original_filename = originalName
@@ -147,30 +135,21 @@ export function ResourcesAdminPage() {
     { name: 'active', label: 'Active', type: 'checkbox' },
   ]
 
-  const columns: GridColumn[] = [
+  const columns: GridColumn<Resource>[] = [
     { key: 'title', label: 'Title' },
     {
       key: 'resource_url',
       label: 'Link',
-      render: (value) => (
-        <a href={value} target="_blank" rel="noopener noreferrer" style={{ color: '#4285f4' }}>
+      render: (resource) => (
+        <a href={resource.resource_url} target="_blank" rel="noopener noreferrer">
           Open
         </a>
       ),
     },
     { key: 'order', label: 'Order' },
-    {
-      key: 'active',
-      label: 'Status',
-      render: (value) => (
-        <span style={{ color: value ? '#51cf66' : '#999' }}>
-          {value ? '✓ Active' : '○ Inactive'}
-        </span>
-      ),
-    },
   ]
 
-  const actions: GridAction[] = [
+  const actions: GridAction<Resource>[] = [
     { label: 'Edit', variant: 'edit', onClick: handleEditResource },
     { label: 'Toggle', variant: 'toggle', onClick: handleToggleActive },
     { label: 'Delete', variant: 'delete', onClick: handleDeleteResource },
@@ -178,38 +157,33 @@ export function ResourcesAdminPage() {
 
   return (
     <AdminLayout pageTitle="Resources" onAddClick={handleAddResource} addButtonLabel="+ Add Resource">
-      <div className={styles.page}>
-        <AdminGrid
-          title="Resources"
-          columns={columns}
-          data={resources}
-          actions={actions}
-          onAdd={handleAddResource}
-          isLoading={isLoading}
-          emptyMessage="No resources yet. Create your first one!"
-          onReorder={handleReorder}
-        />
+      <AdminGrid
+        columns={columns}
+        data={resources}
+        actions={actions}
+        isLoading={isLoading}
+        onReorder={handleReorder}
+      />
 
-        <FormModal
-          isOpen={isModalOpen}
-          title={editingResource ? 'Edit Resource' : 'Add New Resource'}
-          fields={formFields}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleSubmitForm}
-          initialData={editingResource || {}}
-          isSubmitting={isSubmitting}
-          submitLabel={editingResource ? 'Update' : 'Create'}
-        >
-          {editingResource?.resource_url && (
-            <div className={styles.currentFilePreview}>
-              <p>Current file:</p>
-              <a href={editingResource.resource_url} target="_blank" rel="noreferrer">
-                {(editingResource.resource_url.split('/').pop()) || 'download'}
-              </a>
-            </div>
-          )}
-        </FormModal>
-      </div>
+      <FormModal
+        isOpen={isModalOpen}
+        title={editingResource ? 'Edit Resource' : 'Add New Resource'}
+        fields={formFields}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmitForm}
+        initialData={editingResource || {}}
+        isSubmitting={isSubmitting}
+        submitLabel={editingResource ? 'Update' : 'Create'}
+      >
+        {editingResource?.resource_url && (
+          <div className={styles.currentFilePreview}>
+            <p>Current file:</p>
+            <a href={editingResource.resource_url} target="_blank" rel="noreferrer">
+              {(editingResource.resource_url.split('/').pop()) || 'download'}
+            </a>
+          </div>
+        )}
+      </FormModal>
     </AdminLayout>
   )
 }

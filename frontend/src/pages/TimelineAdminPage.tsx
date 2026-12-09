@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
-import { fetchAuthenticated } from '../utils/api'
-import { FormModal, type FormField } from '../components/FormModal'
+import { fetchAuthenticated, saveOrder } from '../utils/api'
+import { FormModal, type FormField, type FormValues } from '../components/FormModal'
 import { AdminGrid, type GridColumn, type GridAction } from '../components/AdminGrid'
 import { AdminLayout } from '../components/AdminLayout'
-import styles from './TimelineAdminPage.module.css'
 
-interface Timeline {
+type Timeline = {
   id: number
   title: string
   description: string
@@ -13,7 +12,6 @@ interface Timeline {
   end_date: string | null
   order: number
   emoji: string | null
-  accent_color: string | null
   created_at: string
   updated_at: string
 }
@@ -69,24 +67,12 @@ export function TimelineAdminPage() {
     }
   }
 
-  const handleReorder = async (reorderedItems: Timeline[]) => {
+  const handleReorder = (reorderedItems: Timeline[]) => {
     setTimelines(reorderedItems)
-    try {
-      await Promise.all(
-        reorderedItems.map((item, index) =>
-          fetchAuthenticated(`/api/timeline/${item.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ order: index + 1 }),
-          })
-        )
-      )
-    } catch (error) {
-      console.error('Failed to save order:', error)
-      await loadTimelines()
-    }
+    saveOrder('/api/timeline', reorderedItems).catch(loadTimelines)
   }
 
-  const handleSubmitForm = async (data: Record<string, any>) => {
+  const handleSubmitForm = async (data: FormValues) => {
     setIsSubmitting(true)
     try {
       const url = editingTimeline ? `/api/timeline/${editingTimeline.id}` : '/api/timeline'
@@ -95,8 +81,7 @@ export function TimelineAdminPage() {
       const normalizedData = {
         ...data,
         order: Number(data.order) || 0,
-        emoji: data.emoji || null,
-        accent_color: data.accent_color || null,
+        emoji: data.emoji ?? '',
       }
 
       const response = await fetchAuthenticated(url, {
@@ -121,81 +106,48 @@ export function TimelineAdminPage() {
     { name: 'start_date', label: 'Start Date', type: 'date', required: true },
     { name: 'end_date', label: 'End Date', type: 'date', required: false },
     { name: 'order', label: 'Order', type: 'number', required: true },
-    { name: 'emoji', label: 'Emoji', type: 'text', required: false, placeholder: 'e.g. 🚀' },
-    { name: 'accent_color', label: 'Accent Color', type: 'color', required: false },
+    { name: 'emoji', label: 'Emoji', type: 'text', required: false, placeholder: 'Optional emoji' },
   ]
 
-  const columns: GridColumn[] = [
-    {
-      key: 'emoji',
-      label: 'Icon',
-      render: (value, row: Timeline) => (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-          {value && <span style={{ fontSize: '1.2rem' }}>{value}</span>}
-          {row.accent_color && (
-            <span
-              style={{
-                display: 'inline-block',
-                width: 14,
-                height: 14,
-                borderRadius: '50%',
-                background: row.accent_color,
-                border: '1px solid rgba(255,255,255,0.2)',
-              }}
-            />
-          )}
-        </span>
-      ),
-    },
+  const columns: GridColumn<Timeline>[] = [
     { key: 'title', label: 'Title' },
+    { key: 'emoji', label: 'Emoji' },
     {
       key: 'start_date',
       label: 'Period',
-      render: (_, row: Timeline) => {
-        const endDate = row.end_date ? new Date(row.end_date).toLocaleDateString() : 'Present'
-        return `${new Date(row.start_date).toLocaleDateString()} - ${endDate}`
+      render: (row) => {
+        // date-only strings parse as UTC midnight; format in UTC so they don't shift a day
+        const format = (date: string) => new Date(date).toLocaleDateString(undefined, { timeZone: 'UTC' })
+        return `${format(row.start_date)} - ${row.end_date ? format(row.end_date) : 'Present'}`
       },
     },
     { key: 'order', label: 'Order' },
   ]
 
-  const actions: GridAction[] = [
+  const actions: GridAction<Timeline>[] = [
     { label: 'Edit', variant: 'edit', onClick: handleEditTimeline },
     { label: 'Delete', variant: 'delete', onClick: handleDeleteTimeline },
   ]
 
-  const initialData = editingTimeline
-    ? {
-        ...editingTimeline,
-        emoji: editingTimeline.emoji || '',
-        accent_color: editingTimeline.accent_color || '#8b5cf6',
-      }
-    : { accent_color: '#8b5cf6' }
-
   return (
     <AdminLayout pageTitle="Timeline" onAddClick={handleAddTimeline} addButtonLabel="+ Add Entry">
-      <div className={styles.page}>
-        <AdminGrid
-          title="Timeline"
-          columns={columns}
-          data={timelines}
-          actions={actions}
-          onAdd={handleAddTimeline}
-          isLoading={isLoading}
-          emptyMessage="No timeline entries yet. Create your first one!"
-          onReorder={handleReorder}
-        />
+      <AdminGrid
+        columns={columns}
+        data={timelines}
+        actions={actions}
+        isLoading={isLoading}
+        onReorder={handleReorder}
+      />
 
-        <FormModal
-          isOpen={isModalOpen}
-          title={editingTimeline ? 'Edit Timeline Entry' : 'Add New Timeline Entry'}
-          fields={formFields}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleSubmitForm}
-          isSubmitting={isSubmitting}
-          initialData={initialData}
-        />
-      </div>
+      <FormModal
+        isOpen={isModalOpen}
+        title={editingTimeline ? 'Edit Timeline Entry' : 'Add New Timeline Entry'}
+        fields={formFields}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmitForm}
+        isSubmitting={isSubmitting}
+        initialData={editingTimeline || {}}
+      />
     </AdminLayout>
   )
 }

@@ -1,14 +1,16 @@
-import React, { useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import styles from './FormModal.module.css'
 
-export type FormFieldType = 'text' | 'textarea' | 'checkbox' | 'select' | 'date' | 'url' | 'email' | 'file' | 'number' | 'color'
+export type FormFieldType = 'text' | 'textarea' | 'checkbox' | 'date' | 'url' | 'file' | 'number'
+
+export type FormValue = string | number | boolean | File | null | undefined
+export type FormValues = Record<string, FormValue>
 
 export interface FormField {
   name: string
   label: string
   type: FormFieldType
   required?: boolean
-  options?: { label: string; value: string | number }[] // for select fields
   placeholder?: string
 }
 
@@ -17,9 +19,9 @@ export interface FormModalProps {
   title: string
   fields: FormField[]
   onClose: () => void
-  onSubmit: (data: Record<string, any>) => Promise<void>
+  onSubmit: (data: FormValues) => Promise<void>
   submitLabel?: string
-  initialData?: Record<string, any>
+  initialData?: FormValues
   isSubmitting?: boolean
   /**
    * Optional additional content to render above the form fields (e.g. previews)
@@ -27,8 +29,12 @@ export interface FormModalProps {
   children?: React.ReactNode
 }
 
-export function FormModal({
-  isOpen,
+// Mounted only while open, so every open starts fresh from initialData
+export function FormModal(props: FormModalProps) {
+  return props.isOpen ? <FormModalBody {...props} /> : null
+}
+
+function FormModalBody({
   title,
   fields,
   onClose,
@@ -38,32 +44,21 @@ export function FormModal({
   isSubmitting = false,
   children,
 }: FormModalProps) {
-  const [formData, setFormData] = useState<Record<string, any>>(initialData)
+  const [formData, setFormData] = useState<FormValues>(initialData)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
 
-  const getAutoCompleteValue = (field: FormField): string => {
-    switch (field.type) {
-      case 'email':
-        return 'off'
-      case 'url':
-        return 'off'
-      case 'date':
-        return 'off'
-      case 'file':
-        return 'off'
-      default:
-        return 'off'
-    }
-  }
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
 
-  // Update form data when initialData changes
-  React.useEffect(() => {
-    setFormData(initialData)
-    setErrors({})
-  }, [initialData])
+  // close() fires the dialog's close event (-> onClose) and returns focus to the opener
+  const close = () => ref.current?.close()
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value, type } = e.target
     
@@ -92,10 +87,11 @@ export function FormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    // Validate required fields
+    // Validate required fields (0 and false are values)
     const newErrors: Record<string, string> = {}
     fields.forEach(field => {
-      if (field.required && !formData[field.name]) {
+      const v = formData[field.name]
+      if (field.required && (v == null || v === '')) {
         newErrors[field.name] = `${field.label} is required`
       }
     })
@@ -105,123 +101,75 @@ export function FormModal({
       return
     }
 
-    try {
-      await onSubmit(formData)
-      setFormData({})
-      onClose()
-    } catch (error) {
-      console.error('Form submission error:', error)
-      // Error handling can be enhanced here
-    }
+    // Pass a copy: parents edit it, and a failed save keeps the form open for a retry
+    await onSubmit({ ...formData })
   }
 
-  if (!isOpen) return null
-
   return (
-    <div className={styles.overlay} onClick={() => !isSubmitting && onClose()}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
-        <div className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
-          <button
-            type="button"
-            className={styles.closeButton}
-            onClick={onClose}
-            disabled={isSubmitting}
-            aria-label="Close modal"
-          >
-            {'\u2715'}
-          </button>
-        </div>
+    <dialog
+      ref={ref}
+      className={styles.modal}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      // No closing while a save runs: closedby="none" (a cancel can't block a 2nd Esc), onCancel where closedby is unsupported
+      onCancel={(e) => { if (isSubmitting) e.preventDefault() }}
+      {...({ closedby: isSubmitting ? 'none' : 'any' } as Record<string, string>)}
+    >
+      <div className={styles.header}>
+        <h1 id={titleId} className={styles.title}>{title}</h1>
+        <button
+          type="button"
+          className={styles.closeButton}
+          onClick={close}
+          disabled={isSubmitting}
+          aria-label="Close"
+        >
+          {'\u2715'}
+        </button>
+      </div>
 
-        <form onSubmit={handleSubmit} autoComplete="off" data-bwignore="true" data-lpignore="true">
-          <div className={styles.body}>
-            {children}
-            {fields.map(field => (
+      <form onSubmit={handleSubmit} autoComplete="off" data-bwignore="true" data-lpignore="true">
+        <div className={styles.body}>
+          {children}
+          {fields.map(field => {
+            const value = formData[field.name]
+            return (
               <div key={field.name} className={styles.formGroup}>
-                <label htmlFor={field.name} className={styles.label}>
-                  {field.label}
-                  {field.required && <span className={styles.required}> *</span>}
-                </label>
+                {field.type !== 'checkbox' && (
+                  <label htmlFor={field.name} className={styles.label}>
+                    {field.label}
+                    {field.required && <span className={styles.required}> *</span>}
+                  </label>
+                )}
 
                 {field.type === 'textarea' ? (
-                  <>
-                    <textarea
-                      id={field.name}
-                      name={field.name}
-                      value={formData[field.name] || ''}
-                      onChange={handleChange}
-                      autoComplete={getAutoCompleteValue(field)}
-                      data-bwignore="true"
-                      data-lpignore="true"
-                      spellCheck={false}
-                      placeholder={field.placeholder}
-                      className={styles.textarea}
-                      disabled={isSubmitting}
-                    />
-                    {errors[field.name] && (
-                      <div className={styles.error}>{errors[field.name]}</div>
-                    )}
-                  </>
+                  <textarea
+                    id={field.name}
+                    name={field.name}
+                    value={String(value ?? '')}
+                    onChange={handleChange}
+                    data-bwignore="true"
+                    data-lpignore="true"
+                    spellCheck={false}
+                    placeholder={field.placeholder}
+                    className={styles.textarea}
+                    disabled={isSubmitting}
+                  />
                 ) : field.type === 'checkbox' ? (
                   <div className={styles.checkboxContainer}>
                     <input
                       id={field.name}
                       type="checkbox"
                       name={field.name}
-                      checked={formData[field.name] || false}
+                      checked={value === true}
                       onChange={handleChange}
-                      autoComplete="off"
                       data-bwignore="true"
                       data-lpignore="true"
                       className={styles.checkbox}
                       disabled={isSubmitting}
                     />
-                    <label htmlFor={field.name} style={{ margin: 0 }}>
-                      {field.label}
-                    </label>
+                    <label htmlFor={field.name}>{field.label}</label>
                   </div>
-                ) : field.type === 'select' ? (
-                  <>
-                    <select
-                      id={field.name}
-                      name={field.name}
-                      value={formData[field.name] || ''}
-                      onChange={handleChange}
-                      autoComplete={getAutoCompleteValue(field)}
-                      data-bwignore="true"
-                      data-lpignore="true"
-                      className={styles.select}
-                      disabled={isSubmitting}
-                    >
-                      <option value="">Select an option</option>
-                      {field.options?.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                    {errors[field.name] && (
-                      <div className={styles.error}>{errors[field.name]}</div>
-                    )}
-                  </>
-                ) : field.type === 'date' ? (
-                  <>
-                    <input
-                      id={field.name}
-                      type="date"
-                      name={field.name}
-                      value={formData[field.name] || ''}
-                      onChange={handleChange}
-                      autoComplete={getAutoCompleteValue(field)}
-                      data-bwignore="true"
-                      data-lpignore="true"
-                      className={styles.dateInput}
-                      disabled={isSubmitting}
-                    />
-                    {errors[field.name] && (
-                      <div className={styles.error}>{errors[field.name]}</div>
-                    )}
-                  </>
                 ) : field.type === 'file' ? (
                   <>
                     <input
@@ -229,65 +177,57 @@ export function FormModal({
                       type="file"
                       name={field.name}
                       onChange={handleChange}
-                      autoComplete={getAutoCompleteValue(field)}
                       data-bwignore="true"
                       data-lpignore="true"
                       className={styles.input}
                       disabled={isSubmitting}
                     />
-                    {formData[field.name] instanceof File && (
-                      <div className={styles.fileInfo}>
-                        Selected file: {(formData[field.name] as File).name}
-                      </div>
-                    )}
-                    {errors[field.name] && (
-                      <div className={styles.error}>{errors[field.name]}</div>
+                    {value instanceof File && (
+                      <div className={styles.fileInfo}>Selected file: {value.name}</div>
                     )}
                   </>
                 ) : (
-                  <>
-                    <input
-                      id={field.name}
-                      type={field.type}
-                      name={field.name}
-                      value={formData[field.name] || ''}
-                      onChange={handleChange}
-                      autoComplete={getAutoCompleteValue(field)}
-                      data-bwignore="true"
-                      data-lpignore="true"
-                      spellCheck={false}
-                      placeholder={field.placeholder}
-                      className={styles.input}
-                      disabled={isSubmitting}
-                    />
-                    {errors[field.name] && (
-                      <div className={styles.error}>{errors[field.name]}</div>
-                    )}
-                  </>
+                  <input
+                    id={field.name}
+                    type={field.type}
+                    name={field.name}
+                    value={String(value ?? '')}
+                    onChange={handleChange}
+                    data-bwignore="true"
+                    data-lpignore="true"
+                    spellCheck={false}
+                    placeholder={field.placeholder}
+                    className={styles.input}
+                    disabled={isSubmitting}
+                  />
+                )}
+
+                {errors[field.name] && (
+                  <div className={styles.error}>{errors[field.name]}</div>
                 )}
               </div>
-            ))}
-          </div>
+            )
+          })}
+        </div>
 
-          <div className={styles.footer}>
-            <button
-              type="button"
-              className={styles.buttonSecondary}
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={styles.buttonPrimary}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Saving...' : submitLabel}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className={styles.footer}>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.buttonSecondary}`}
+            onClick={close}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className={`${styles.button} ${styles.buttonPrimary}`}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Saving...' : submitLabel}
+          </button>
+        </div>
+      </form>
+    </dialog>
   )
 }

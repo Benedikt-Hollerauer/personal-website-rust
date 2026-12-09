@@ -8,21 +8,11 @@
   pointer-events: auto;
   overflow: visible;
   border: none;
-  transition: all 200ms ease;
+  transition: color 200ms ease;
 }
 
 .edgeArrow:hover {
   color: var(--accent-primary);
-  transform: scale(1.08);
-}
-
-.edgeArrow:active {
-  transform: scale(0.98);
-}
-
-.edgeArrow:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
 }
 
 .edgeArrowContent {
@@ -74,10 +64,8 @@
   font-weight: 700;
   white-space: nowrap;
   opacity: 0.4;
-  transition: all 200ms ease;
+  transition: opacity 200ms ease, color 200ms ease;
   pointer-events: none;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .edgeArrow:hover .edgeArrowLabel {
@@ -92,18 +80,10 @@
   transform: translateX(-50%);
 }
 
-.edgeArrow:hover .edgeArrowLabelTop {
-  transform: translateX(-50%) translateY(-0.3rem);
-}
-
 .edgeArrowLabelBottom {
   top: -2rem;
   left: 50%;
   transform: translateX(-50%);
-}
-
-.edgeArrow:hover .edgeArrowLabelBottom {
-  transform: translateX(-50%) translateY(0.3rem);
 }
 
 .edgeArrowLabelLeft {
@@ -112,18 +92,10 @@
   transform: translateY(-50%);
 }
 
-.edgeArrow:hover .edgeArrowLabelLeft {
-  transform: translateY(-50%) translateX(-0.3rem);
-}
-
 .edgeArrowLabelRight {
   left: -4.5rem;
   top: 50%;
   transform: translateY(-50%);
-}
-
-.edgeArrow:hover .edgeArrowLabelRight {
-  transform: translateY(-50%) translateX(0.3rem);
 }
 
 /* Directional placement */
@@ -159,22 +131,6 @@
   border-radius: 50%;
 }
 
-@media (max-width: 680px) {
-  .edgeArrowTop,
-  .edgeArrowBottom {
-    left: 3.5rem;
-    right: 3.5rem;
-    height: 3.75rem;
-  }
-
-  .edgeArrowLeft,
-  .edgeArrowRight {
-    top: 5.25rem;
-    bottom: 5.25rem;
-    width: 3.75rem;
-  }
-}
-
 /* Mobile: return-to-home button → compact bottom bar */
 @media (max-width: 1100px) {
   .returnBtn {
@@ -182,24 +138,17 @@
     width: auto !important;
     height: auto !important;
     min-height: 4rem;
-    border-radius: 1.4rem;
+    border-radius: 12px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.2rem;
-    background: var(--nav-glass);
+    background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
     color: var(--text-primary);
     padding: 0.4rem 1.5rem;
     z-index: 8;
     display: flex !important;
-    transform: none !important;
-  }
-
-  .returnBtn:hover,
-  .returnBtn:active {
-    transform: none !important;
   }
 
   .returnBtn [data-edge-arrow] {

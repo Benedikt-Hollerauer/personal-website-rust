@@ -3,6 +3,7 @@
 #![allow(clippy::unused_async)]
 use loco_rs::prelude::*;
 use crate::models::_entities::about_texts::{Entity as AboutTexts, ActiveModel};
+use crate::models::users;
 use sea_orm::{ActiveModelTrait, Set, ColumnTrait, EntityTrait};
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,7 @@ pub async fn list(State(ctx): State<AppContext>) -> Result<Response> {
 
 #[debug_handler]
 pub async fn create(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Json(params): Json<CreateAboutTextParams>,
 ) -> Result<Response> {
@@ -63,6 +65,7 @@ pub async fn get_item(
 
 #[debug_handler]
 pub async fn update_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
     Json(params): Json<UpdateAboutTextParams>,
@@ -95,6 +98,7 @@ pub async fn update_item(
 
 #[debug_handler]
 pub async fn delete_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
 ) -> Result<Response> {

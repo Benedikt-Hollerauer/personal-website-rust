@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { APP_LINKS } from '../config/links'
 import styles from './ProjectCardSlider.module.css'
 
@@ -7,13 +7,11 @@ export type ProjectCard = {
   id: string
   title: string
   summary: string
-  year?: string
-  keyPoints?: string[]
-  location?: string
-  link?: string
-  startDate?: string
-  endDate?: string
-  active?: boolean
+  keyPoints: string[]
+  location: string | null
+  link: string | null
+  startDate: string | null
+  endDate: string | null
 }
 
 type ProjectCardSliderProps = {
@@ -47,22 +45,23 @@ export function ProjectCardSlider({ projects }: ProjectCardSliderProps) {
   const [slideDirection, setSlideDirection] = useState<SlideDirection>(1)
   const isLockedRef = useRef(false)
   const sliderRef = useRef<HTMLElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const cardContentRef = useRef<HTMLDivElement>(null)
   const touchStartXRef = useRef(0)
 
-  // Include a special "github" card at the end
-  const allItems = [...projects, { id: 'github-card', isGithubCard: true } as any]
-  const totalItems = allItems.length
+  // The last slide is the GitHub card
+  const totalItems = projects.length + 1
+  const isGithubCard = activeIndex === projects.length
+  const activeProject = projects[activeIndex]
 
-  const hasItems = totalItems > 0
-  const isGithubCard = hasItems && activeIndex === projects.length
-  const activeProject = hasItems ? allItems[activeIndex] : null
-
-  const moveBy = (step: SlideDirection) => {
+  const moveBy = useCallback((step: SlideDirection) => {
     if (totalItems <= 1 || isLockedRef.current) {
       return
     }
 
     isLockedRef.current = true
+    // The focused card is about to unmount: keep focus (and the arrow keys) in the slider
+    if (viewportRef.current?.contains(document.activeElement)) sliderRef.current?.focus()
     setSlideDirection(step)
     setActiveIndex((current) => {
       const nextIndex = (current + step + totalItems) % totalItems
@@ -72,100 +71,62 @@ export function ProjectCardSlider({ projects }: ProjectCardSliderProps) {
     window.setTimeout(() => {
       isLockedRef.current = false
     }, 360)
-  }
-
-  const handleWheel = (event: WheelEvent) => {
-    if (Math.abs(event.deltaY) < 8) {
-      return
-    }
-    event.preventDefault()
-    moveBy(event.deltaY > 0 ? 1 : -1)
-  }
-
-  // Custom wheel handler for scrollable card content (native event)
-  const cardContentRef = useRef<HTMLDivElement>(null);
-  // Track if user has scrolled to bottom and needs an extra scroll to switch
-  const handleCardContentWheel = (event: WheelEvent) => {
-    const el = event.currentTarget as HTMLDivElement;
-    const scrollingDown = event.deltaY > 0;
-    const scrollingUp = event.deltaY < 0;
-
-    if (scrollingDown) {
-      const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
-      if (remaining > 0) {
-        // Let default scroll happen
-        return;
-      }
-    } else if (scrollingUp) {
-      if (el.scrollTop > 0) {
-        // Let default scroll happen
-        return;
-      }
-    }
-    event.preventDefault();
-    moveBy(scrollingDown ? 1 : -1);
-  };
-
-  useEffect(() => {
-    const el = cardContentRef.current;
-    if (!el) return;
-    el.addEventListener('wheel', handleCardContentWheel, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', handleCardContentWheel);
-    };
-  }, [activeIndex]);
-
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      moveBy(-1)
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      moveBy(1)
-    }
-  }
-
-  const handleTouchStart = (event: TouchEvent) => {
-    touchStartXRef.current = event.touches[0].clientX
-  }
-
-  const handleTouchEnd = (event: TouchEvent) => {
-    const touchEndX = event.changedTouches[0].clientX
-    const diffX = touchStartXRef.current - touchEndX
-    const minSwipeDistance = 40
-
-    if (Math.abs(diffX) > minSwipeDistance) {
-      moveBy(diffX > 0 ? 1 : -1)
-    }
-  }
+  }, [totalItems])
 
   useEffect(() => {
     const slider = sliderRef.current
     if (!slider) return
 
+    const handleWheel = (event: WheelEvent) => {
+      // Let the card content scroll until it reaches its top or bottom edge
+      const el = cardContentRef.current
+      if (el?.contains(event.target as Node) && (event.deltaY > 0 ? el.scrollHeight - el.scrollTop - el.clientHeight > 1 : el.scrollTop > 0)) return
+      if (Math.abs(event.deltaY) < 8) {
+        return
+      }
+      event.preventDefault()
+      moveBy(event.deltaY > 0 ? 1 : -1)
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        moveBy(-1)
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        moveBy(1)
+      }
+    }
+
+    const handleTouchStart = (event: TouchEvent) => {
+      touchStartXRef.current = event.touches[0].clientX
+    }
+
+    const handleTouchEnd = (event: TouchEvent) => {
+      const touchEndX = event.changedTouches[0].clientX
+      const diffX = touchStartXRef.current - touchEndX
+      const minSwipeDistance = 40
+
+      if (Math.abs(diffX) > minSwipeDistance) {
+        moveBy(diffX > 0 ? 1 : -1)
+      }
+    }
+
     slider.addEventListener('wheel', handleWheel, { passive: false })
     slider.addEventListener('touchstart', handleTouchStart, { passive: true })
     slider.addEventListener('touchend', handleTouchEnd, { passive: true })
-    window.addEventListener('keydown', handleKeyDown)
+    slider.addEventListener('keydown', handleKeyDown)
     return () => {
       slider.removeEventListener('wheel', handleWheel)
       slider.removeEventListener('touchstart', handleTouchStart)
       slider.removeEventListener('touchend', handleTouchEnd)
-      window.removeEventListener('keydown', handleKeyDown)
+      slider.removeEventListener('keydown', handleKeyDown)
     }
-  }, [totalItems, isLockedRef])
-
-  if (!hasItems) {
-    return (
-      <section className={styles.sliderEmpty} aria-live="polite">
-        <p>No projects yet.</p>
-      </section>
-    )
-  }
+  }, [moveBy])
 
   return (
-    <section className={styles.sliderShell} ref={sliderRef} aria-label="Project slider">
-      <div className={styles.sliderViewport}>
+    <section className={styles.sliderShell} ref={sliderRef} aria-label="Project slider" tabIndex={-1}>
+      <div className={styles.sliderViewport} ref={viewportRef}>
         <AnimatePresence mode="wait" custom={slideDirection} initial={false}>
           {isGithubCard ? (
             <motion.article
@@ -204,58 +165,49 @@ export function ProjectCardSlider({ projects }: ProjectCardSliderProps) {
                 ref={cardContentRef}
                 tabIndex={0}
               >
-                {/* Redesigned Header */}
-                <header className={styles.projectHeaderBetter}>
-                  <div className={styles.projectHeaderTopRowNoEmoji}>
-                    <h2 className={styles.projectTitleBetter}>{activeProject.title}</h2>
-                    <div className={styles.projectHeaderMeta}>
-                      {activeProject.location && (
-                        <span className={styles.locationBetter}>📍 {activeProject.location}</span>
-                      )}
-                      {(activeProject.startDate || activeProject.endDate) && (
-                        <span className={styles.projectDatesBetter}>
-                          <span className={styles.projectDatesEmoji}>🗓️</span>
-                          {activeProject.startDate ? new Date(activeProject.startDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short' }) : ''}
-                          {activeProject.startDate && activeProject.endDate ? ' - ' : ''}
-                          {activeProject.endDate ? new Date(activeProject.endDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short' }) : ''}
-                        </span>
-                      )}
-                    </div>
+                <header className={styles.header}>
+                  <h2 className={styles.title}>{activeProject.title}</h2>
+                  <div className={styles.meta}>
+                    {activeProject.location && <span>{activeProject.location}</span>}
+                    {/* Date-only strings parse as UTC midnight, so they are formatted in UTC */}
+                    {(activeProject.startDate || activeProject.endDate) && (
+                      <span>
+                        {activeProject.startDate ? new Date(activeProject.startDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' }) : ''}
+                        {activeProject.startDate && activeProject.endDate ? ' - ' : ''}
+                        {activeProject.endDate ? new Date(activeProject.endDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' }) : ''}
+                      </span>
+                    )}
                   </div>
                 </header>
 
-                {/* Description & Link */}
                 {activeProject.summary && (
-                  <div className={styles.projectSummaryBetter}>
+                  <div className={styles.summary}>
                     {activeProject.summary}
                   </div>
                 )}
 
-                {/* Key Points section */}
-                {activeProject.keyPoints && activeProject.keyPoints.length > 0 && (
-                  <>
-                    <div className={styles.keyPointsBetterImproved}>
-                      <h3>Key Points</h3>
-                      <ul>
-                        {activeProject.keyPoints.map((point: string, idx: number) => (
-                          <li key={idx}>{point}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    {activeProject.link && (
-                      <div className={styles.projectLinkButtonWrapperImprovedBetter}>
-                        <a
-                          href={activeProject.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={styles.githubLink}
-                          title="Check it out here"
-                        >
-                          🔗 Check it out here
-                        </a>
-                      </div>
-                    )}
-                  </>
+                {activeProject.keyPoints.length > 0 && (
+                  <div className={styles.keyPoints}>
+                    <h3>Key points</h3>
+                    <ul>
+                      {activeProject.keyPoints.map((point, idx) => (
+                        <li key={idx}>{point}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {activeProject.link && (
+                  <div className={styles.linkRow}>
+                    <a
+                      href={activeProject.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.githubLink}
+                    >
+                      Check it out here
+                    </a>
+                  </div>
                 )}
               </div>
             </motion.article>
@@ -273,7 +225,7 @@ export function ProjectCardSlider({ projects }: ProjectCardSliderProps) {
         >
           ←
         </button>
-        <p className={styles.sliderCounter}>
+        <p className={styles.sliderCounter} role="status">
           {activeIndex + 1} / {totalItems}
         </p>
         <button

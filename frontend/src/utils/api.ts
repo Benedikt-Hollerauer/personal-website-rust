@@ -38,79 +38,19 @@ export async function fetchAuthenticated(
 }
 
 /**
- * Register a new user
- * Loco.rs endpoint: POST /api/auth/register
+ * Save the display order of `items` (1-based, in array order) via
+ * PATCH `${base}/${id}`. Throws if any request fails.
  */
-export async function register(
-  name: string,
-  email: string,
-  password: string
-): Promise<{ token: string; pid: string; name: string; is_verified: boolean }> {
-  const response = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password }),
-  })
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}))
-    throw new Error(errorData.error || 'Registration failed')
-  }
-
-  return response.json()
-}
-
-/**
- * Request password reset
- * Loco.rs endpoint: POST /api/auth/forgot
- */
-export async function forgotPassword(email: string): Promise<void> {
-  const response = await fetch('/api/auth/forgot', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  })
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}))
-    throw new Error(errorData.error || 'Failed to send reset email')
-  }
-}
-
-/**
- * Reset password with token
- * Loco.rs endpoint: POST /api/auth/reset
- */
-export async function resetPassword(
-  token: string,
-  password: string
-): Promise<void> {
-  const response = await fetch('/api/auth/reset', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, password }),
-  })
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}))
-    throw new Error(errorData.error || 'Failed to reset password')
-  }
-}
-
-/**
- * Verify email with token
- * Loco.rs endpoint: GET /api/auth/verify/:token
- */
-export async function verifyEmail(token: string): Promise<void> {
-  const response = await fetch(`/api/auth/verify/${token}`, {
-    method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-  })
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}))
-    throw new Error(errorData.error || 'Email verification failed')
-  }
+export async function saveOrder(base: string, items: { id: number }[]): Promise<void> {
+  const res = await Promise.all(
+    items.map((it, i) =>
+      fetchAuthenticated(`${base}/${it.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ order: i + 1 }),
+      })
+    )
+  )
+  if (res.some((r) => !r.ok)) throw new Error('Failed to save order')
 }
 
 /**
@@ -140,21 +80,9 @@ export async function uploadFile(
   return response.json()
 }
 
-/**
- * Delete a previously uploaded file. The `category` and `filename` correspond
- * to the path returned by `uploadFile` (i.e. the parts after `/api/files/`).
- */
-export async function deleteFile(
-  category: string,
-  filename: string
-): Promise<void> {
-  const response = await fetchAuthenticated(`/api/files/${encodeURIComponent(
-    category
-  )}/${encodeURIComponent(filename)}`, {
-    method: 'DELETE',
-  })
-
-  if (!response.ok) {
-    throw new Error('Failed to delete file')
-  }
+/** A project's key points in order. The API sorts their keys as text (point_1, point_10, point_2). */
+export function keyPointList(keyPoints: Record<string, string> | null): string[] {
+  return Object.entries(keyPoints ?? {})
+    .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+    .map(([, point]) => point)
 }

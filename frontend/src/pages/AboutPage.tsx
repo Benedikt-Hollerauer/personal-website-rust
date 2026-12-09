@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { BackgroundCard } from '../components/BackgroundCard'
 import { SkillsGallery } from '../components/SkillsGallery'
@@ -8,73 +7,30 @@ import { PageSectionLayout } from '../components/PageSectionLayout'
 import { Direction } from '../types'
 import styles from './AboutPage.module.css'
 
-const ABOUT_HOME_ARROW = (
-  <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <polyline points="12 5 19 12 12 19" />
-  </svg>
-)
-
 type ApiAbout = {
-  text?: string
-  about?: string
-  paragraphs?: string[]
+  text: string
+  paragraphs: string[]
 }
 
-
-type ApiTestimonial = {
-  id?: string | number
-  name?: string
-  author?: string
-  order?: number
-  role?: string
-  link?: string
-  url?: string
-  href?: string
-  title?: string
-  position?: string
-  text?: string
-  message?: string
-  content?: string
-  quote?: string
-}
-
-type TestimonialItem = {
-  id: string
+type Testimonial = {
+  id: number
   name: string
   role: string
-  link?: string
-  text: string
+  link: string | null
+  content: string
+  order: number
 }
 
-type ApiWorkHistory = {
-  id?: string | number
-  year?: string | number
-  start_date?: string
-  order?: number
-  title?: string
-  role?: string
-  position?: string
-  text?: string
-  description?: string
-  summary?: string
-  emoji?: string
-  icon?: string
-  accent_color?: string
-  accentColor?: string
-  color?: string
-}
-
-type WorkHistoryItem = {
-  id: string
-  year: string
+type TimelineItem = {
+  id: number
   title: string
-  text: string
-  emoji: string
-  accentColor: string
+  description: string
+  start_date: string
+  order: number
+  emoji: string | null
 }
 
-
-function normalizeExternalLink(value?: string): string | undefined {
+function normalizeExternalLink(value: string | null): string | undefined {
   const raw = value?.trim()
   if (!raw) {
     return undefined
@@ -88,59 +44,10 @@ function normalizeExternalLink(value?: string): string | undefined {
   return `https://${raw.replace(/^\/+/, '')}`
 }
 
-function normalizeAboutParagraphs(payload: ApiAbout): string[] {
-  if (Array.isArray(payload.paragraphs) && payload.paragraphs.length > 0) {
-    return payload.paragraphs.filter(Boolean)
-  }
-
-  const combined = payload.text?.trim() || payload.about?.trim()
-  if (!combined) {
-    return []
-  }
-
-  return combined
-    .split(/\n{2,}/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-}
-
-function normalizeTestimonial(item: ApiTestimonial, index: number): TestimonialItem {
-  const name = item.name?.trim() || item.author?.trim() || `Reference ${index + 1}`
-  const role = item.role?.trim() || item.title?.trim() || item.position?.trim() || 'Professional Reference'
-  const link = normalizeExternalLink(item.link) || normalizeExternalLink(item.url) || normalizeExternalLink(item.href)
-  const text = item.text?.trim() || item.message?.trim() || item.content?.trim() || item.quote?.trim() || 'Recommendation unavailable.'
-
-  return {
-    id: String(item.id ?? `testimonial-${index}`),
-    name,
-    role,
-    link,
-    text,
-  }
-}
-
-function normalizeWorkHistory(item: ApiWorkHistory, index: number): WorkHistoryItem {
-  const yearRaw = item.year
-    ?? (item.start_date ? new Date(item.start_date).getFullYear() : `20${20 + index}`)
-  const title = item.title?.trim() || item.role?.trim() || item.position?.trim() || `Career Milestone ${index + 1}`
-  const text = item.text?.trim() || item.description?.trim() || item.summary?.trim() || 'More details coming soon.'
-  const emoji = item.emoji?.trim() || item.icon?.trim() || '💼'
-  const accentColor = item.accent_color?.trim() || item.accentColor?.trim() || item.color?.trim() || '#3b82f6'
-
-  return {
-    id: String(item.id ?? `history-${index}`),
-    year: String(yearRaw),
-    title,
-    text,
-    emoji,
-    accentColor,
-  }
-}
-
 export function AboutPage() {
   const [aboutParagraphs, setAboutParagraphs] = useState<string[]>([])
-  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([])
-  const [workHistory, setWorkHistory] = useState<WorkHistoryItem[]>([])
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
+  const [workHistory, setWorkHistory] = useState<TimelineItem[]>([])
   const [timelineTrackTop, setTimelineTrackTop] = useState(0)
   const [timelineTrackHeight, setTimelineTrackHeight] = useState(0)
   const [activeTimelineIndices, setActiveTimelineIndices] = useState<Set<number>>(new Set())
@@ -160,12 +67,7 @@ export function AboutPage() {
         return response.json() as Promise<ApiAbout>
       })
       .then((payload) => {
-        const normalized = normalizeAboutParagraphs(payload)
-        if (normalized.length > 0) {
-          setAboutParagraphs(normalized)
-        } else {
-          setAboutParagraphs([])
-        }
+        setAboutParagraphs(payload.paragraphs.filter(Boolean))
       })
       .catch(() => {
         setAboutParagraphs([])
@@ -185,22 +87,14 @@ export function AboutPage() {
           throw new Error('Failed to load work history')
         }
 
-        return response.json() as Promise<
-          ApiWorkHistory[] | { history?: ApiWorkHistory[]; timeline?: ApiWorkHistory[]; items?: ApiWorkHistory[] }
-        >
+        return response.json() as Promise<TimelineItem[]>
       })
-      .then((payload) => {
-        const list = Array.isArray(payload)
-          ? payload
-          : payload.history || payload.timeline || payload.items
-
-        if (!Array.isArray(list) || list.length === 0) {
-          setWorkHistory([])
-          return
-        }
-
-        const sorted = [...list].sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0))
-        setWorkHistory(sorted.map(normalizeWorkHistory))
+      .then((list) => {
+        setWorkHistory(
+          list
+            .filter((item) => item.title.trim() && item.description.trim())
+            .sort((a, b) => a.order - b.order),
+        )
       })
       .catch(() => setWorkHistory([]))
 
@@ -309,17 +203,14 @@ export function AboutPage() {
           throw new Error('Failed to load testimonials')
         }
 
-        return response.json() as Promise<ApiTestimonial[] | { testimonials?: ApiTestimonial[] }>
+        return response.json() as Promise<Testimonial[]>
       })
-      .then((payload) => {
-        const list = Array.isArray(payload) ? payload : payload.testimonials
-        if (!Array.isArray(list) || list.length === 0) {
-          setTestimonials([])
-          return
-        }
-
-        const sorted = [...list].sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0))
-        setTestimonials(sorted.map(normalizeTestimonial))
+      .then((list) => {
+        setTestimonials(
+          list
+            .filter((item) => item.name.trim() && item.content.trim())
+            .sort((a, b) => a.order - b.order),
+        )
       })
       .catch(() => {
         setTestimonials([])
@@ -333,11 +224,11 @@ export function AboutPage() {
 
   return (
     <main className={styles.aboutPage}>
+      <title>About | Benedikt Hollerauer</title>
       <EdgeArrowButton
         to="/"
         ariaLabel="Return to homepage"
         label="Home"
-        arrow={ABOUT_HOME_ARROW}
         icon={HOME_ICON}
         direction={Direction.Right}
         asReturnButton
@@ -345,12 +236,7 @@ export function AboutPage() {
       />
 
       <PageSectionLayout title="About" titlePosition="top" navRail="right" className={styles.aboutLayout}>
-        <motion.div
-          className={styles.aboutStack}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        >
+        <div className={styles.aboutStack}>
           {/* About Text Section: Only render if there are active paragraphs */}
           {aboutParagraphs.length > 0 && (
             <BackgroundCard className={styles.aboutCard} size="lg">
@@ -363,40 +249,35 @@ export function AboutPage() {
           )}
 
           {/* Skills Section: Use SkillsGallery component */}
-          <h2 className={styles.sectionHeading}>THESE ARE MY CURRENT SKILLS</h2>
+          <h2 className={styles.sectionHeading}>Skills</h2>
           <SkillsGallery />
 
           {/* Testimonials Section: Only render if there are active testimonials */}
           {testimonials.length > 0 && (
-            <h2 className={styles.sectionHeading}>MY TESTIMONIALS</h2>
+            <h2 className={styles.sectionHeading}>Testimonials</h2>
           )}
 
           {testimonials.length > 0 && (
-            <section className={styles.testimonialsContainer} aria-label="Testimonials section">
-              <div className={styles.testimonialsGrid} aria-label="Testimonials">
-                {testimonials.map((testimonial) => (
-                  <BackgroundCard
-                    key={testimonial.id}
-                    as="article"
-                    size="md"
-                    className={styles.testimonialCard}
-                  >
-                    <div className={styles.testimonialHead}>
-                      <span className={styles.quoteMark} aria-hidden="true">
-                        {'\u275D'}
-                      </span>
+            <section className={styles.testimonialsContainer}>
+              <div className={styles.testimonialsGrid}>
+                {testimonials.map((testimonial) => {
+                  const link = normalizeExternalLink(testimonial.link)
+
+                  return (
+                    <BackgroundCard
+                      key={testimonial.id}
+                      as="article"
+                      size="md"
+                      className={styles.testimonialCard}
+                    >
                       <div className={styles.testimonialIdentity}>
                         <h3>
-                          {testimonial.link ? (
+                          {link ? (
                             <a
-                              href={testimonial.link}
+                              href={link}
                               target="_blank"
                               rel="noopener noreferrer"
                               className={styles.testimonialLink}
-                              onClick={(event) => {
-                                event.preventDefault()
-                                window.open(testimonial.link, '_blank', 'noopener,noreferrer')
-                              }}
                             >
                               {testimonial.name}
                             </a>
@@ -406,24 +287,23 @@ export function AboutPage() {
                         </h3>
                         <p>{testimonial.role}</p>
                       </div>
-                    </div>
-                    <p className={styles.testimonialText}>{testimonial.text}</p>
-                  </BackgroundCard>
-                ))}
+                      <p className={styles.testimonialText}>{testimonial.content}</p>
+                    </BackgroundCard>
+                  )
+                })}
               </div>
             </section>
           )}
 
           {/* Timeline Section: Only render if there are active work history items */}
           {workHistory.length > 0 && (
-            <h2 className={styles.sectionHeading}>MY WORK HISTORY</h2>
+            <h2 className={styles.sectionHeading}>Work history</h2>
           )}
 
           {workHistory.length > 0 && (
             <section
               ref={timelineRef}
               className={styles.timelineSection}
-              aria-label="Work history timeline"
             >
               {/* Vertical line track & fill */}
               <div
@@ -441,7 +321,12 @@ export function AboutPage() {
               {/* Timeline items */}
               {workHistory.map((item, index) => {
                 const isLeft = index % 2 === 0
-                const isRevealed = activeTimelineIndices.has(index)
+                const title = (
+                  <>
+                    {item.emoji && <span className="emoji" aria-hidden="true">{item.emoji}</span>}{' '}
+                    {item.title}
+                  </>
+                )
 
                 return (
                   <div key={item.id} className={styles.timelineItem}>
@@ -449,55 +334,30 @@ export function AboutPage() {
                     <div className={styles.timelineMarker}>
                       <div
                         ref={(el) => { markerRefs.current[index] = el }}
-                        className={`${styles.timelineYearDot} ${isRevealed ? styles.timelineYearDotActive : ''}`}
+                        className={`${styles.timelineYearDot} ${activeTimelineIndices.has(index) ? styles.timelineYearDotActive : ''}`}
                       >
-                        {item.year}
+                        {item.start_date.slice(0, 4)}
                       </div>
                     </div>
 
                     {/* Card */}
-                    <motion.div
-                      className={`${styles.timelineCardWrap} ${isLeft ? styles.timelineCardLeft : styles.timelineCardRight}`}
-                      initial={false}
-                      animate={{
-                        opacity: isRevealed ? 1 : 0,
-                        x: isRevealed ? 0 : isLeft ? -44 : 44,
-                        y: isRevealed ? 0 : 14,
-                        scale: isRevealed ? 1 : 0.96,
-                      }}
-                      transition={{ type: 'spring', stiffness: 190, damping: 22, mass: 0.8 }}
-                    >
+                    <div className={`${styles.timelineCardWrap} ${isLeft ? styles.timelineCardLeft : styles.timelineCardRight}`}>
                       <BackgroundCard as="div" size="md" className={styles.timelineCard}>
-                        <div
-                          className={styles.timelineCardTop}
-                          style={{ background: item.accentColor }}
-                          aria-hidden="true"
-                        >
-                          <span>{item.emoji}</span>
-                        </div>
-                        <div className={styles.timelineCardTitle}>{item.title}</div>
-                        <p className={styles.timelineCardText}>{item.text}</p>
+                        <div className={styles.timelineCardTitle}>{title}</div>
+                        <p className={styles.timelineCardText}>{item.description}</p>
                       </BackgroundCard>
-                    </motion.div>
+                    </div>
 
-                    {/* Role label (animated) */}
-                    <motion.div
-                      className={`${styles.timelineRoleLabel} ${isLeft ? styles.timelineRoleLabelRight : styles.timelineRoleLabelLeft}`}
-                      initial={false}
-                      animate={{
-                        opacity: isRevealed ? 1 : 0,
-                        y: isRevealed ? 0 : 24,
-                      }}
-                      transition={{ type: 'spring', stiffness: 180, damping: 20, mass: 0.7 }}
-                    >
-                      {item.title}
-                    </motion.div>
+                    {/* Role label */}
+                    <div className={`${styles.timelineRoleLabel} ${isLeft ? styles.timelineRoleLabelRight : styles.timelineRoleLabelLeft}`}>
+                      {title}
+                    </div>
                   </div>
                 )
               })}
             </section>
           )}
-        </motion.div>
+        </div>
       </PageSectionLayout>
     </main>
   )

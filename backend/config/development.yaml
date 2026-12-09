@@ -89,8 +89,3 @@ auth:
     secret: iHda1OMi1TRSqJqDMCEC
     # Token expiration time in seconds
     expiration: 604800 # 7 days
-
-settings:
-  recaptcha:
-    secret_key: {{ get_env(name="RECAPTCHA_SECRET_KEY", default="") }}
-    min_score: {{ get_env(name="RECAPTCHA_MIN_SCORE", default="0.5") }}

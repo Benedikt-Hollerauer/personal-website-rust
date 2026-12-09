@@ -2,7 +2,9 @@
 #![allow(clippy::unnecessary_struct_initialization)]
 #![allow(clippy::unused_async)]
 use loco_rs::prelude::*;
+use crate::controllers::files::upload_path;
 use crate::models::_entities::skills::{Entity as Skills, ActiveModel};
+use crate::models::users;
 use sea_orm::{ActiveModelTrait, Set, ColumnTrait, QueryFilter};
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +14,7 @@ pub struct CreateSkillParams {
     pub icon_path: Option<String>,
     pub link: Option<String>,
     pub active: Option<bool>,
+    pub order: Option<i32>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -23,21 +26,9 @@ pub struct UpdateSkillParams {
     pub order: Option<i32>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct ListQuery {
-    pub active: Option<bool>,
-}
-
 #[debug_handler]
-pub async fn list(
-    State(ctx): State<AppContext>,
-    Query(query): Query<ListQuery>,
-) -> Result<Response> {
-    let mut db_query = Skills::find();
-    if let Some(active) = query.active {
-        db_query = db_query.filter(crate::models::_entities::skills::Column::Active.eq(active));
-    }
-    let items = db_query.all(&ctx.db).await?;
+pub async fn list(State(ctx): State<AppContext>) -> Result<Response> {
+    let items = Skills::find().all(&ctx.db).await?;
     format::json(items)
 }
 
@@ -52,6 +43,7 @@ pub async fn get_active(State(ctx): State<AppContext>) -> Result<Response> {
 
 #[debug_handler]
 pub async fn create(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Json(params): Json<CreateSkillParams>,
 ) -> Result<Response> {
@@ -60,7 +52,7 @@ pub async fn create(
         icon_path: Set(params.icon_path.unwrap_or_default()),
         link: Set(params.link.unwrap_or_default()),
         active: Set(params.active.unwrap_or(true)),
-        order: Set(0),
+        order: Set(params.order.unwrap_or(0)),
         ..Default::default()
     };
 
@@ -82,6 +74,7 @@ pub async fn get_item(
 
 #[debug_handler]
 pub async fn update_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
     Json(params): Json<UpdateSkillParams>,
@@ -115,6 +108,7 @@ pub async fn update_item(
 
 #[debug_handler]
 pub async fn delete_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
 ) -> Result<Response> {
@@ -124,11 +118,13 @@ pub async fn delete_item(
         .ok_or_else(|| Error::NotFound)?;
 
     // attempt to clean up icon file from storage if it points to our upload API
-    if !item.icon_path.is_empty() {
-        if let Some(stripped) = item.icon_path.strip_prefix("/api/files/") {
-            let fs_path = std::path::Path::new("uploads").join(stripped);
-            let _ = tokio::fs::remove_file(fs_path).await;
-        }
+    if let Some(fs_path) = item
+        .icon_path
+        .strip_prefix("/api/files/")
+        .and_then(|s| s.split_once('/'))
+        .and_then(|(c, n)| upload_path(c, n))
+    {
+        let _ = tokio::fs::remove_file(fs_path).await;
     }
 
     item.into_active_model().delete(&ctx.db).await?;

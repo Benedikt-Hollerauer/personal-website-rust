@@ -1,24 +1,21 @@
 use async_trait::async_trait;
 use loco_rs::{
-    app::{AppContext, Hooks, Initializer},
-    bgworker::{BackgroundWorker, Queue},
+    app::{AppContext, Hooks},
+    bgworker::Queue,
     boot::{create_app, BootResult, StartMode},
     config::Config,
     controller::AppRoutes,
-    db::{self, truncate_table},
+    db::truncate_table,
     environment::Environment,
     task::Tasks,
-    Result,
+    Error, Result,
 };
 use migration::Migrator;
 use std::path::Path;
 
-#[allow(unused_imports)]
 use crate::{
     controllers,
     models::_entities::{about_texts, projects, resources, skills, testimonials, timelines, users},
-    tasks,
-    workers::downloader::DownloadWorker,
 };
 
 pub struct App;
@@ -46,8 +43,18 @@ impl Hooks for App {
         create_app::<Self, Migrator>(mode, environment, config).await
     }
 
-    async fn initializers(_ctx: &AppContext) -> Result<Vec<Box<dyn Initializer>>> {
-        Ok(vec![])
+    // Whoever knows the JWT secret can mint admin tokens, so refuse a weak or placeholder one.
+    async fn after_context(ctx: AppContext) -> Result<AppContext> {
+        if ctx.environment == Environment::Production {
+            let secret = &ctx.config.get_jwt_config()?.secret;
+            if secret.chars().count() < 32 || secret.starts_with("change_me") {
+                return Err(Error::string(
+                    "JWT_SECRET must be a random value of at least 32 characters, not the \
+                     .env.example placeholder (e.g. `openssl rand -hex 32`)",
+                ));
+            }
+        }
+        Ok(ctx)
     }
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
@@ -62,8 +69,7 @@ impl Hooks for App {
             .add_route(controllers::timeline::routes())
             .add_route(controllers::files::routes())
     }
-    async fn connect_workers(ctx: &AppContext, queue: &Queue) -> Result<()> {
-        queue.register(DownloadWorker::build(ctx)).await?;
+    async fn connect_workers(_ctx: &AppContext, _queue: &Queue) -> Result<()> {
         Ok(())
     }
 
@@ -81,9 +87,7 @@ impl Hooks for App {
         truncate_table(&ctx.db, users::Entity).await?;
         Ok(())
     }
-    async fn seed(ctx: &AppContext, base: &Path) -> Result<()> {
-        db::seed::<users::ActiveModel>(&ctx.db, &base.join("users.yaml").display().to_string())
-            .await?;
+    async fn seed(_ctx: &AppContext, _base: &Path) -> Result<()> {
         Ok(())
     }
 }

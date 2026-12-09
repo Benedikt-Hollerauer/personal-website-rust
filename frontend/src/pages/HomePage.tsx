@@ -7,7 +7,7 @@ import styles from './HomePage.module.css'
 export function HomePage() {
   return (
     <main className={styles.homePage}>
-      <div className={styles.bgGlow} aria-hidden="true" />
+      <title>Benedikt Hollerauer</title>
       <EdgeArrowNav />
 
       <div className={styles.themeToggleWrap}>
@@ -18,24 +18,24 @@ export function HomePage() {
         <div className={styles.availability}>
           <span className={styles.availabilityDot} />
           <span>Available for opportunities</span>
-          <Link to="/contact" className={styles.availabilityCta}>Let's talk →</Link>
+          <Link to="/contact" className={styles.availabilityCta}>Let's talk</Link>
         </div>
 
-        <div className={styles.nameBlock}>
-          <h1 className={styles.name}>Benedikt</h1>
-          <h1 className={styles.name}>Hollerauer</h1>
-        </div>
+        <h1 className={styles.nameBlock}>
+          <span className={styles.name}>Benedikt</span>{' '}
+          <span className={styles.name}>Hollerauer</span>
+        </h1>
 
         <p className={styles.role}>Software Engineer</p>
 
-        <section className={styles.scramblePanel} aria-label="Introduction highlights">
+        <section className={styles.scramblePanel}>
           <p className={styles.scrambleLine}>
             <RotatingText />
           </p>
         </section>
 
         <div className={styles.actions}>
-          <Link to="/projects" className={styles.btnPrimary}>View Projects →</Link>
+          <Link to="/projects" className={styles.btnPrimary}>View projects</Link>
           <Link to="/about" className={styles.btnSecondary}>About Me</Link>
         </div>
       </div>

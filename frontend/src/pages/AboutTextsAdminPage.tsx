@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
 import { fetchAuthenticated } from '../utils/api'
-import { FormModal, type FormField } from '../components/FormModal'
+import { FormModal, type FormField, type FormValues } from '../components/FormModal'
 import { AdminGrid, type GridColumn, type GridAction } from '../components/AdminGrid'
 import { AdminLayout } from '../components/AdminLayout'
-import styles from './AboutTextsAdminPage.module.css'
 
-interface AboutText {
+type AboutText = {
   id: number
   content: string
   active: boolean
@@ -78,7 +77,7 @@ export function AboutTextsAdminPage() {
     }
   }
 
-  const handleSubmitForm = async (data: Record<string, any>) => {
+  const handleSubmitForm = async (data: FormValues) => {
     setIsSubmitting(true)
     try {
       const url = editingText ? `/api/about-texts/${editingText.id}` : '/api/about-texts'
@@ -105,20 +104,11 @@ export function AboutTextsAdminPage() {
     { name: 'active', label: 'Active', type: 'checkbox' },
   ]
 
-  const columns: GridColumn[] = [
-    { key: 'content', label: 'Content', render: (value) => value.substring(0, 100) + (value.length > 100 ? '...' : '') },
-    {
-      key: 'active',
-      label: 'Status',
-      render: (value) => (
-        <span style={{ color: value ? '#51cf66' : '#999' }}>
-          {value ? '✓ Active' : '○ Inactive'}
-        </span>
-      ),
-    },
+  const columns: GridColumn<AboutText>[] = [
+    { key: 'content', label: 'Content', render: (text) => text.content.substring(0, 100) + (text.content.length > 100 ? '...' : '') },
   ]
 
-  const actions: GridAction[] = [
+  const actions: GridAction<AboutText>[] = [
     { label: 'Edit', variant: 'edit', onClick: handleEditText },
     { label: 'Toggle', variant: 'toggle', onClick: handleToggleActive },
     { label: 'Delete', variant: 'delete', onClick: handleDeleteText },
@@ -126,28 +116,23 @@ export function AboutTextsAdminPage() {
 
   return (
     <AdminLayout pageTitle="About Texts" onAddClick={handleAddText} addButtonLabel="+ Add Text">
-      <div className={styles.page}>
-        <AdminGrid
-          title="About Texts"
-          columns={columns}
-          data={aboutTexts}
-          actions={actions}
-          onAdd={handleAddText}
-          isLoading={isLoading}
-          emptyMessage="No about texts yet. Create your first one!"
-        />
+      <AdminGrid
+        columns={columns}
+        data={aboutTexts}
+        actions={actions}
+        isLoading={isLoading}
+      />
 
-        <FormModal
-          isOpen={isModalOpen}
-          title={editingText ? 'Edit About Text' : 'Add New About Text'}
-          fields={formFields}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleSubmitForm}
-          initialData={editingText || {}}
-          isSubmitting={isSubmitting}
-          submitLabel={editingText ? 'Update' : 'Create'}
-        />
-      </div>
+      <FormModal
+        isOpen={isModalOpen}
+        title={editingText ? 'Edit About Text' : 'Add New About Text'}
+        fields={formFields}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmitForm}
+        initialData={editingText || {}}
+        isSubmitting={isSubmitting}
+        submitLabel={editingText ? 'Update' : 'Create'}
+      />
     </AdminLayout>
   )
 }

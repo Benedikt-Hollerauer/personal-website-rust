@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
-import { fetchAuthenticated, uploadFile } from '../utils/api'
-import { FormModal, type FormField } from '../components/FormModal'
+import { fetchAuthenticated, saveOrder, uploadFile } from '../utils/api'
+import { FormModal, type FormField, type FormValues } from '../components/FormModal'
 import { AdminGrid, type GridColumn, type GridAction } from '../components/AdminGrid'
 import { AdminLayout } from '../components/AdminLayout'
 import styles from './SkillsAdminPage.module.css'
 
-interface Skill {
+type Skill = {
   id: number
   name: string
   icon_path: string
@@ -67,21 +67,9 @@ export function SkillsAdminPage() {
     }
   }
 
-  const handleReorder = async (reorderedItems: Skill[]) => {
+  const handleReorder = (reorderedItems: Skill[]) => {
     setSkills(reorderedItems)
-    try {
-      await Promise.all(
-        reorderedItems.map((item, index) =>
-          fetchAuthenticated(`/api/skills/${item.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ order: index + 1 }),
-          })
-        )
-      )
-    } catch (error) {
-      console.error('Failed to save order:', error)
-      await loadSkills()
-    }
+    saveOrder('/api/skills', reorderedItems).catch(loadSkills)
   }
 
   const handleToggleActive = async (skill: Skill) => {
@@ -98,7 +86,7 @@ export function SkillsAdminPage() {
     }
   }
 
-  const handleSubmitForm = async (data: Record<string, any>) => {
+  const handleSubmitForm = async (data: FormValues) => {
     setIsSubmitting(true)
     try {
       // if a new icon file was selected upload it first
@@ -142,25 +130,16 @@ export function SkillsAdminPage() {
     { name: 'active', label: 'Active', type: 'checkbox' },
   ]
 
-  const columns: GridColumn[] = [
-    { key: 'icon_path', label: 'Icon', render: (val) =>
-        val ? <img src={val} alt="icon" style={{ width: 32, height: 32, objectFit: 'cover' }} /> : '—'
+  const columns: GridColumn<Skill>[] = [
+    { key: 'icon_path', label: 'Icon', render: (skill) =>
+        skill.icon_path ? <img src={skill.icon_path} alt="icon" style={{ width: 32, height: 32, objectFit: 'cover' }} /> : '—'
     },
     { key: 'name', label: 'Name' },
-    { key: 'link', label: 'Link', render: (value) => value ? <a href={value} target="_blank" rel="noopener noreferrer" style={{ color: '#4a9eff' }}>View</a> : 'N/A' },
+    { key: 'link', label: 'Link', render: (skill) => skill.link ? <a href={skill.link} target="_blank" rel="noopener noreferrer">View</a> : 'N/A' },
     { key: 'order', label: 'Order' },
-    {
-      key: 'active',
-      label: 'Status',
-      render: (value) => (
-        <span style={{ color: value ? '#51cf66' : '#999' }}>
-          {value ? '✓ Active' : '○ Inactive'}
-        </span>
-      ),
-    },
   ]
 
-  const actions: GridAction[] = [
+  const actions: GridAction<Skill>[] = [
     { label: 'Edit', variant: 'edit', onClick: handleEditSkill },
     { label: 'Toggle', variant: 'toggle', onClick: handleToggleActive },
     { label: 'Delete', variant: 'delete', onClick: handleDeleteSkill },
@@ -168,37 +147,32 @@ export function SkillsAdminPage() {
 
   return (
     <AdminLayout pageTitle="Skills" onAddClick={handleAddSkill} addButtonLabel="+ Add Skill">
-      <div className={styles.skillsPage}>
-        <AdminGrid
-          title="Skills"
-          columns={columns}
-          data={skills}
-          actions={actions}
-          onAdd={handleAddSkill}
-          isLoading={isLoading}
-          emptyMessage="No skills yet. Create your first skill!"
-          onReorder={handleReorder}
-        />
+      <AdminGrid
+        columns={columns}
+        data={skills}
+        actions={actions}
+        isLoading={isLoading}
+        onReorder={handleReorder}
+      />
 
-        <FormModal
-          isOpen={isModalOpen}
-          title={editingSkill ? 'Edit Skill' : 'Add New Skill'}
-          fields={formFields}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleSubmitForm}
-          initialData={editingSkill || {}}
-          isSubmitting={isSubmitting}
-          submitLabel={editingSkill ? 'Update' : 'Create'}
-        >
-          {/* when editing, show current icon preview and allow deletion */}
-          {editingSkill?.icon_path && (
-            <div className={styles.currentIconPreview}>
-              <p>Current icon:</p>
-              <img src={editingSkill.icon_path} alt="current icon" style={{ width: 48, height: 48, objectFit: 'cover' }} />
-            </div>
-          )}
-        </FormModal>
-      </div>
+      <FormModal
+        isOpen={isModalOpen}
+        title={editingSkill ? 'Edit Skill' : 'Add New Skill'}
+        fields={formFields}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmitForm}
+        initialData={editingSkill || {}}
+        isSubmitting={isSubmitting}
+        submitLabel={editingSkill ? 'Update' : 'Create'}
+      >
+        {/* when editing, show the current icon */}
+        {editingSkill?.icon_path && (
+          <div className={styles.currentIconPreview}>
+            <p>Current icon:</p>
+            <img src={editingSkill.icon_path} alt="current icon" style={{ width: 48, height: 48, objectFit: 'cover' }} />
+          </div>
+        )}
+      </FormModal>
     </AdminLayout>
   )
 }

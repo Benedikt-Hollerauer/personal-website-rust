@@ -32,7 +32,7 @@
   <div class="card">
     <div class="header">
       <div class="header-emoji">👋</div>
-      <h1>Hey {{name}}, thanks for reaching out!</h1>
+      <h1>Hey, thanks for reaching out!</h1>
     </div>
     <div class="body">
       <p>I've received your message and will get back to you within a day or two. 😊</p>

@@ -14,11 +14,6 @@ export function AdminPage() {
         <p className={styles.welcomeText}>
           This is your admin dashboard. Select a menu item to get started.
         </p>
-        {user && !user.is_verified && (
-          <div className={styles.verificationNotice}>
-            ⚠️ Your email address is not verified yet. Please check your inbox.
-          </div>
-        )}
       </div>
     </AdminLayout>
   )

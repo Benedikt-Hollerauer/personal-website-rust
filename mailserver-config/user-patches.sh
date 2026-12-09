@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs at every container startup (docker-mailserver hook).
+# Runs when the container is created, not on a plain restart (docker-mailserver hook).
 
 # Prefer IPv4 for outbound SMTP delivery so domains without AAAA records don't
 # cause hard bounces. Falls back to IPv6 if IPv4 is unavailable.

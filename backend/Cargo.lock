@@ -373,7 +373,6 @@ dependencies = [
  "loco-rs",
  "migration",
  "mime_guess",
- "regex",
  "reqwest",
  "rstest",
  "sea-orm",

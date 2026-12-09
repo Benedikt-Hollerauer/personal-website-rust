@@ -18,9 +18,8 @@
 
 .loginCard {
   border: 1px solid var(--border-subtle);
-  border-radius: 2.2rem;
+  border-radius: 12px;
   background: var(--bg-surface);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
   padding: 3rem 2.5rem;
 }
 
@@ -43,40 +42,20 @@
   gap: 0.4rem;
 }
 
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .textField {
   width: 100%;
-  border-radius: 0.35rem;
+  border-radius: 6px;
   border: 1px solid var(--border-medium);
   background: var(--bg-surface-hover);
   color: var(--text-primary);
   padding: 0.72rem 0.8rem;
   font: inherit;
   font-size: 1rem;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
-}
-
-.textField::placeholder {
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.4);
+  transition: border-color 180ms ease;
 }
 
 .textField:focus {
-  outline: none;
-  border-color: var(--accent-neon);
-  box-shadow: 0 0 0 3px var(--accent-neon-dim);
+  border-color: var(--accent-primary);
 }
 
 .textField:disabled {
@@ -95,7 +74,7 @@
   width: 1.1rem;
   height: 1.1rem;
   cursor: pointer;
-  accent-color: var(--accent-neon);
+  accent-color: var(--accent-primary);
 }
 
 .checkbox:disabled {
@@ -111,22 +90,12 @@
 
 .errorMessage {
   padding: 0.8rem 1rem;
-  background: rgba(255, 107, 107, 0.1);
-  border: 1px solid rgba(255, 107, 107, 0.3);
-  border-radius: 0.35rem;
+  border: 1px solid var(--color-error);
+  border-radius: 6px;
   color: var(--color-error);
   font-size: 0.9rem;
   text-align: left;
   line-height: 1.5;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-}
-
-.errorMessage::before {
-  content: '⚠';
-  font-size: 1.1rem;
-  flex-shrink: 0;
 }
 
 .submitButton {
@@ -134,26 +103,18 @@
   width: 100%;
   padding: 0.85rem 1.5rem;
   border: none;
-  border-radius: 0.35rem;
+  border-radius: 6px;
   background: var(--accent-primary);
-  color: var(--text-primary);
+  color: var(--accent-contrast);
   font: inherit;
   font-size: 1rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: background 180ms ease, transform 100ms ease, box-shadow 180ms ease;
+  transition: background-color 180ms ease;
 }
 
 .submitButton:hover:not(:disabled) {
   background: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
-}
-
-.submitButton:active:not(:disabled) {
-  transform: translateY(0);
 }
 
 .submitButton:disabled {

@@ -1,63 +1,12 @@
-.gridContainer {
-  width: 100%;
-}
-
-.gridHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.gridTitle {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.addButton {
-  padding: 10px 20px;
-  background-color: var(--accent-primary);
-  color: var(--text-primary);
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.addButton:hover {
-  background-color: var(--accent-hover);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
-}
-
-.addButton:disabled {
-  background-color: rgba(139, 92, 246, 0.4);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .emptyState {
   text-align: center;
+  margin: 0;
   padding: 60px 20px;
+  font-size: 16px;
   color: var(--text-secondary);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.emptyStateIcon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.emptyStateText {
-  font-size: 16px;
-  color: var(--text-secondary);
-  margin-bottom: 24px;
+  border-radius: 12px;
 }
 
 .cardsGrid {
@@ -69,23 +18,20 @@
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   height: 100%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s ease;
+  transition: border-color 0.3s ease;
 }
 
 .card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   border-color: var(--accent-primary);
 }
 
 .inactive {
   opacity: 0.7;
-  background-color: rgba(33, 38, 45, 0.6);
 }
 
 .dragging {
@@ -94,8 +40,8 @@
 }
 
 .dragOver {
-  border-color: var(--accent-neon);
-  box-shadow: 0 0 0 2px var(--accent-primary), 0 4px 12px rgba(139, 92, 246, 0.3);
+  border-color: var(--accent-primary);
+  background-color: var(--accent-dim);
 }
 
 .dragHandle {
@@ -138,19 +84,25 @@
   flex: 1;
   min-width: 80px;
   padding: 8px 12px;
-  border: none;
-  border-radius: 4px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  transition: background-color 0.2s ease;
+}
+
+.button:hover {
+  background-color: var(--bg-surface-hover);
 }
 
 .buttonEdit {
+  border-color: var(--accent-primary);
   background-color: var(--accent-primary);
-  color: var(--text-primary);
+  color: var(--accent-contrast);
 }
 
 .buttonEdit:hover {
@@ -158,21 +110,7 @@
 }
 
 .buttonDelete {
-  background-color: #b71c1c;
-  color: var(--text-primary);
-}
-
-.buttonDelete:hover {
-  background-color: #8d1414;
-}
-
-.buttonToggle {
-  background-color: #e65100;
-  color: var(--text-primary);
-}
-
-.buttonToggle:hover {
-  background-color: #bf360c;
+  color: var(--color-error);
 }
 
 .loadingState {
@@ -186,7 +124,7 @@
   width: 30px;
   height: 30px;
   border: 3px solid var(--bg-surface-hover);
-  border-top-color: var(--accent-neon);
+  border-top-color: var(--accent-primary);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
@@ -195,14 +133,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-.statusBadge {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 3px;
-  font-size: 12px;
-  font-weight: 500;
 }
 
 .cardContent {
@@ -242,35 +172,24 @@
 
 .badge {
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  text-transform: uppercase;
-}
-
-.statusActive {
-  background-color: rgba(81, 207, 102, 0.2);
-  color: #51cf66;
-}
-
-.statusInactive {
-  background-color: rgba(102, 102, 102, 0.2);
-  color: var(--text-muted);
 }
 
 .activeBadge {
-  background-color: rgba(81, 207, 102, 0.15);
-  color: #51cf66;
+  background-color: var(--accent-dim);
+  color: var(--accent-primary);
 }
 
 .inactiveBadge {
-  background-color: rgba(255, 167, 38, 0.15);
-  color: #ffa726;
+  background-color: var(--bg-surface-hover);
+  color: var(--text-muted);
 }
 
 .metaValue :global(a) {
-  color: var(--accent-neon);
+  color: var(--accent-primary);
   text-decoration: none;
   word-break: break-all;
 }

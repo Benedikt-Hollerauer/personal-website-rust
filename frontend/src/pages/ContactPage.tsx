@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ReactNode } from 'react'
 import { BackgroundCard } from '../components/BackgroundCard'
@@ -48,6 +47,9 @@ async function loadRecaptchaV3(siteKey: string): Promise<void> {
         resolve()
       }
       script.onerror = () => {
+        // Allow a retry on the next submit
+        recaptchaScriptPromise = null
+        script.remove()
         reject(new Error('Failed to load reCAPTCHA v3 script.'))
       }
       document.head.appendChild(script)
@@ -73,12 +75,6 @@ async function getRecaptchaToken(siteKey: string): Promise<string> {
 
   return grecaptcha.execute(siteKey, { action: RECAPTCHA_ACTION })
 }
-
-const CONTACT_TOP_ARROW = (
-  <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <polyline points="19 12 12 5 5 12" />
-  </svg>
-)
 
 const LOCATION_ICON = (
   <svg viewBox="0 0 24 24" width="1.8rem" height="1.8rem" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -147,11 +143,6 @@ export function ContactPage() {
   const [submitState, setSubmitState] = useState<SubmitState>('idle')
   const [formError, setFormError] = useState('')
 
-  const canSubmit = useMemo(() => {
-    const hasValues = values.name.trim() && values.email.trim() && values.message.trim()
-    return Boolean(hasValues && recaptchaSiteKey)
-  }, [recaptchaSiteKey, values.email, values.message, values.name])
-
   useEffect(() => {
     if (!recaptchaSiteKey) {
       return
@@ -207,10 +198,7 @@ export function ContactPage() {
         }),
       })
 
-      if (!response.ok) {
-        const err = await response.json().catch(() => null)
-        throw new Error(err?.description || err?.error || 'Unable to send your message right now.')
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       setSubmitState('success')
       setValues(INITIAL_VALUES)
@@ -224,160 +212,127 @@ export function ContactPage() {
 
   return (
     <main className={styles.contactPage}>
+      <title>Contact | Benedikt Hollerauer</title>
       <EdgeArrowButton
         to="/"
         ariaLabel="Return to homepage"
         label="Home"
-        arrow={CONTACT_TOP_ARROW}
         icon={HOME_ICON}
         direction={Direction.Top}
         asReturnButton
         className={styles.contactPageReturn}
       />
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <PageSectionLayout title="Contact" titlePosition="right" navRail="top" className={styles.contactShell}>
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <BackgroundCard className={styles.contactPanel} size="lg">
-              <motion.form
-                className={styles.contactForm}
-                onSubmit={handleSubmit}
-                initial={{ opacity: 0, x: -24 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <label className={styles.visuallyHidden} htmlFor="contact-name">
-                  Name
-                </label>
-                <input
-                  id="contact-name"
-                  name="name"
-                  autoComplete="name"
-                  value={values.name}
-                  onChange={(event) => {
-                    setValues((current) => ({ ...current, name: event.target.value }))
-                  }}
-                  className={styles.textField}
-                  placeholder="Your name"
-                  required
-                />
+      <PageSectionLayout title="Contact" titlePosition="right" navRail="top" className={styles.contactShell}>
+        <BackgroundCard className={styles.contactPanel} size="lg">
+          <form className={styles.contactForm} onSubmit={handleSubmit}>
+            <label htmlFor="contact-name">Name</label>
+            <input
+              id="contact-name"
+              name="name"
+              autoComplete="name"
+              value={values.name}
+              onChange={(event) => {
+                setValues((current) => ({ ...current, name: event.target.value }))
+              }}
+              className={styles.textField}
+              placeholder="Your name"
+              required
+            />
 
-                <label className={styles.visuallyHidden} htmlFor="contact-email">
-                  Email
-                </label>
-                <input
-                  id="contact-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={values.email}
-                  onChange={(event) => {
-                    setValues((current) => ({ ...current, email: event.target.value }))
-                  }}
-                  className={styles.textField}
-                  placeholder="your@email.com"
-                  required
-                />
+            <label htmlFor="contact-email">Email</label>
+            <input
+              id="contact-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={(event) => {
+                setValues((current) => ({ ...current, email: event.target.value }))
+              }}
+              className={styles.textField}
+              placeholder="your@email.com"
+              required
+            />
 
-                <label className={styles.visuallyHidden} htmlFor="contact-message">
-                  Message
-                </label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  rows={8}
-                  value={values.message}
-                  onChange={(event) => {
-                    setValues((current) => ({ ...current, message: event.target.value }))
-                  }}
-                  className={styles.textArea}
-                  placeholder="What's on your mind?"
-                  required
-                />
+            <label htmlFor="contact-message">Message</label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={8}
+              value={values.message}
+              onChange={(event) => {
+                setValues((current) => ({ ...current, message: event.target.value }))
+              }}
+              className={styles.textArea}
+              placeholder="What's on your mind?"
+              required
+            />
 
-                {!recaptchaSiteKey && (
-                  <div className={styles.captchaFallback}>
-                    Add <code>VITE_RECAPTCHA_SITE_KEY</code> to enable spam protection.
-                  </div>
-                )}
+            {!recaptchaSiteKey && (
+              <div className={styles.captchaFallback}>
+                Add <code>VITE_RECAPTCHA_SITE_KEY</code> to enable spam protection.
+              </div>
+            )}
 
-                <button className={styles.submitButton} type="submit" disabled={!canSubmit || isSubmitting}>
-                  <span aria-hidden="true">{SEND_ICON}</span>
-                  <span>{isSubmitting ? 'Sending...' : 'Send it'}</span>
-                </button>
+            <button className={styles.submitButton} type="submit" disabled={isSubmitting}>
+              <span aria-hidden="true">{SEND_ICON}</span>
+              <span>{isSubmitting ? 'Sending...' : 'Send it'}</span>
+            </button>
 
-                {submitState === 'success' && <p className={styles.successText}>Got it — I'll be in touch.</p>}
-                {submitState === 'error' && <p className={styles.errorText}>{formError}</p>}
-                {!recaptchaSiteKey && (
-                  <p className={styles.errorText}>
-                    Missing reCAPTCHA site key. Add <code>VITE_RECAPTCHA_SITE_KEY</code> to your frontend env file.
-                  </p>
-                )}
-              </motion.form>
+            <p className={submitState === 'error' ? styles.errorText : styles.successText} role="status">
+              {submitState === 'success' && "Got it — I'll be in touch."}
+              {submitState === 'error' && formError}
+            </p>
+          </form>
 
-              <motion.aside
-                className={styles.contactInfo}
-                initial={{ opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.55, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <p className={styles.infoIntro}>
-                  Got a project idea, a question or just want to say hi? I'm easy to reach and happy to chat.
-                </p>
+          <aside className={styles.contactInfo}>
+            <p className={styles.infoIntro}>
+              Got a project idea, a question or just want to say hi? I'm easy to reach and happy to chat.
+            </p>
 
-                <div className={styles.infoDivider} />
+            <div className={styles.infoDivider} />
 
-                <div className={styles.infoRow}>
-                  <span className={styles.infoIcon} aria-hidden="true">
-                    {LOCATION_ICON}
+            <div className={styles.infoRow}>
+              <span className={styles.infoIcon} aria-hidden="true">
+                {LOCATION_ICON}
+              </span>
+              <span className={styles.infoText}>Rosenheim, Bavaria, Germany</span>
+            </div>
+
+            <div className={styles.infoRow}>
+              <span className={styles.infoIcon} aria-hidden="true">
+                {EMAIL_ICON}
+              </span>
+              <a className={styles.infoMail} href="mailto:contact@benedikt-hollerauer.com">
+                contact@benedikt-hollerauer.com
+              </a>
+            </div>
+
+            <div className={styles.infoDivider} />
+
+            <div className={styles.socialRow}>
+              {SOCIAL_LINKS.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={link.label}
+                  className={styles.socialButton}
+                >
+                  <span className={styles.socialIcon} aria-hidden="true">
+                    {link.icon}
                   </span>
-                  <span className={styles.infoText}>Rosenheim, Bavaria, Germany</span>
-                </div>
+                </a>
+              ))}
+            </div>
 
-                <div className={styles.infoRow}>
-                  <span className={styles.infoIcon} aria-hidden="true">
-                    {EMAIL_ICON}
-                  </span>
-                  <a className={styles.infoMail} href="mailto:contact@benedikt-hollerauer.com">
-                    contact@benedikt-hollerauer.com
-                  </a>
-                </div>
-
-                <div className={styles.infoDivider} />
-
-                <div className={styles.socialRow}>
-                  {SOCIAL_LINKS.map((link) => (
-                    <motion.a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={link.label}
-                      className={styles.socialButton}
-                      whileTap={{ scale: 0.97 }}
-                    >
-                      <span className={styles.socialIcon} aria-hidden="true">
-                        {link.icon}
-                      </span>
-                    </motion.a>
-                  ))}
-                </div>
-
-                <div className={styles.infoDivider} />
-                <p className={styles.infoHint}>I read every message and usually reply within a day or two.</p>
-              </motion.aside>
-            </BackgroundCard>
-          </motion.div>
-        </PageSectionLayout>
-      </motion.div>
+            <div className={styles.infoDivider} />
+            <p className={styles.infoHint}>I read every message and usually reply within a day or two.</p>
+          </aside>
+        </BackgroundCard>
+      </PageSectionLayout>
     </main>
   )
 }

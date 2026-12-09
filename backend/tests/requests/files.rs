@@ -2,53 +2,39 @@ use backend::app::App;
 use loco_rs::testing::prelude::*;
 use serial_test::serial;
 
+use super::prepare_data;
+
+// 3 MB is above Loco's global 2 MB body limit, so this only passes through the route's own limit.
 #[tokio::test]
 #[serial]
-async fn upload_and_serve_and_delete_file() {
-    request::<App, _, _>(|request, _ctx| async move {
-        // prepare a simple multipart body with a small text file
-        let boundary = "boundary123";
-        let mut body = Vec::new();
-        body.extend(format!("--{}\r\n", boundary).as_bytes());
-        body.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"hello.txt\"\r\n");
-        body.extend(b"Content-Type: text/plain\r\n\r\n");
-        body.extend(b"hello world");
-        body.extend(format!("\r\n--{}--\r\n", boundary).as_bytes());
+async fn upload_larger_than_global_limit_round_trips() {
+    request::<App, _, _>(|request, ctx| async move {
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
+        let data = vec![b'x'; 3 * 1024 * 1024];
+        let boundary = "test-boundary";
+        let mut body = format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"big.pdf\"\r\nContent-Type: application/pdf\r\n\r\n"
+        )
+        .into_bytes();
+        body.extend(&data);
+        body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
 
         let res = request
-            .post("/api/upload?category=skills")
-            .header(
-                "content-type",
-                format!("multipart/form-data; boundary={}", boundary),
-            )
-            .body(body)
+            .post("/api/upload?category=resources")
+            .add_header(auth_key, auth_value)
+            .content_type(&format!("multipart/form-data; boundary={boundary}"))
+            .bytes(body.into())
             .await;
-        assert_eq!(res.status_code(), 200);
+        assert_eq!(res.status_code(), 200, "{}", res.text());
         let json: serde_json::Value = serde_json::from_str(&res.text()).unwrap();
-        let url = json
-            .get("url")
-            .and_then(|v| v.as_str())
-            .expect("missing url");
+        let url = json["url"].as_str().expect("missing url").to_string();
 
-        // uploaded url should point under /api/files/skills/
-        assert!(url.starts_with("/api/files/skills/"));
-        let filename = url.split('/').last().unwrap();
-
-        // GET the file
-        let get_res = request.get(url).await;
-        assert_eq!(get_res.status_code(), 200);
-        assert_eq!(get_res.text(), "hello world");
-        assert_eq!(get_res.header("content-type").unwrap(), "text/plain");
-
-        // delete
-        let del_res = request.delete(&format!("/api/files/skills/{}", filename)).await;
-        assert_eq!(del_res.status_code(), 200);
-        let del_json: serde_json::Value = serde_json::from_str(&del_res.text()).unwrap();
-        assert_eq!(del_json.get("success").and_then(|v| v.as_bool()), Some(true));
-
-        // subsequent GET should return 404
-        let get_res2 = request.get(&format!("/api/files/skills/{filename}")).await;
-        assert_eq!(get_res2.status_code(), 404);
+        let served = request.get(&url).await;
+        let path = format!("uploads/{}", url.strip_prefix("/api/files/").unwrap());
+        tokio::fs::remove_file(&path).await.unwrap();
+        assert_eq!(served.status_code(), 200);
+        assert_eq!(served.as_bytes().len(), data.len());
     })
     .await;
 }

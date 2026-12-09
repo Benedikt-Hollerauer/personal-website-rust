@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
-import { fetchAuthenticated } from '../utils/api'
-import { FormModal, type FormField } from '../components/FormModal'
+import { fetchAuthenticated, saveOrder } from '../utils/api'
+import { FormModal, type FormField, type FormValues } from '../components/FormModal'
 import { AdminGrid, type GridColumn, type GridAction } from '../components/AdminGrid'
 import { AdminLayout } from '../components/AdminLayout'
-import styles from './TestimonialsAdminPage.module.css'
 
-interface Testimonial {
+type Testimonial = {
   id: number
   name: string
   role: string
@@ -68,21 +67,9 @@ export function TestimonialsAdminPage() {
     }
   }
 
-  const handleReorder = async (reorderedItems: Testimonial[]) => {
+  const handleReorder = (reorderedItems: Testimonial[]) => {
     setTestimonials(reorderedItems)
-    try {
-      await Promise.all(
-        reorderedItems.map((item, index) =>
-          fetchAuthenticated(`/api/testimonials/${item.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ order: index + 1 }),
-          })
-        )
-      )
-    } catch (error) {
-      console.error('Failed to save order:', error)
-      await loadTestimonials()
-    }
+    saveOrder('/api/testimonials', reorderedItems).catch(loadTestimonials)
   }
 
   const handleToggleActive = async (testimonial: Testimonial) => {
@@ -99,7 +86,7 @@ export function TestimonialsAdminPage() {
     }
   }
 
-  const handleSubmitForm = async (data: Record<string, any>) => {
+  const handleSubmitForm = async (data: FormValues) => {
     setIsSubmitting(true)
     try {
       const url = editingTestimonial ? `/api/testimonials/${editingTestimonial.id}` : '/api/testimonials'
@@ -107,7 +94,7 @@ export function TestimonialsAdminPage() {
       const normalizedData = {
         ...data,
         order: Number(data.order),
-        link: typeof data.link === 'string' && data.link.trim() ? data.link.trim() : undefined,
+        link: typeof data.link === 'string' ? data.link.trim() : '',
       }
 
       const response = await fetchAuthenticated(url, {
@@ -135,27 +122,18 @@ export function TestimonialsAdminPage() {
     { name: 'active', label: 'Active', type: 'checkbox' },
   ]
 
-  const columns: GridColumn[] = [
+  const columns: GridColumn<Testimonial>[] = [
     { key: 'name', label: 'Name' },
     { key: 'role', label: 'Role' },
     {
       key: 'content',
       label: 'Quote',
-      render: (value) => value.substring(0, 80) + (value.length > 80 ? '...' : ''),
+      render: (testimonial) => testimonial.content.substring(0, 80) + (testimonial.content.length > 80 ? '...' : ''),
     },
     { key: 'order', label: 'Order' },
-    {
-      key: 'active',
-      label: 'Status',
-      render: (value) => (
-        <span style={{ color: value ? '#51cf66' : '#999' }}>
-          {value ? '✓ Active' : '○ Inactive'}
-        </span>
-      ),
-    },
   ]
 
-  const actions: GridAction[] = [
+  const actions: GridAction<Testimonial>[] = [
     { label: 'Edit', variant: 'edit', onClick: handleEditTestimonial },
     { label: 'Toggle', variant: 'toggle', onClick: handleToggleActive },
     { label: 'Delete', variant: 'delete', onClick: handleDeleteTestimonial },
@@ -163,29 +141,24 @@ export function TestimonialsAdminPage() {
 
   return (
     <AdminLayout pageTitle="Testimonials" onAddClick={handleAddTestimonial} addButtonLabel="+ Add Testimonial">
-      <div className={styles.page}>
-        <AdminGrid
-          title="Testimonials"
-          columns={columns}
-          data={testimonials}
-          actions={actions}
-          onAdd={handleAddTestimonial}
-          isLoading={isLoading}
-          emptyMessage="No testimonials yet. Create your first one!"
-          onReorder={handleReorder}
-        />
+      <AdminGrid
+        columns={columns}
+        data={testimonials}
+        actions={actions}
+        isLoading={isLoading}
+        onReorder={handleReorder}
+      />
 
-        <FormModal
-          isOpen={isModalOpen}
-          title={editingTestimonial ? 'Edit Testimonial' : 'Add New Testimonial'}
-          fields={formFields}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleSubmitForm}
-          initialData={editingTestimonial || {}}
-          isSubmitting={isSubmitting}
-          submitLabel={editingTestimonial ? 'Update' : 'Create'}
-        />
-      </div>
+      <FormModal
+        isOpen={isModalOpen}
+        title={editingTestimonial ? 'Edit Testimonial' : 'Add New Testimonial'}
+        fields={formFields}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmitForm}
+        initialData={editingTestimonial || {}}
+        isSubmitting={isSubmitting}
+        submitLabel={editingTestimonial ? 'Update' : 'Create'}
+      />
     </AdminLayout>
   )
 }

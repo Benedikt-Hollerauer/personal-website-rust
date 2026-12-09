@@ -4,64 +4,30 @@ import { HOME_ICON } from '../components/EdgeArrowNav'
 import { PageSectionLayout } from '../components/PageSectionLayout'
 import { ProjectCardSlider, type ProjectCard } from '../components/ProjectCardSlider'
 import { Direction } from '../types'
+import { keyPointList } from '../utils/api'
 import styles from './ProjectsPage.module.css'
 
 type ApiProject = {
-  id?: string | number
-  title?: string
-  name?: string
-  summary?: string
-  description?: string
-  tags?: string[]
-  year?: string | number
-  key_points?: Record<string, unknown>
-  location?: string
-  link?: string
-  start_date?: string
-  end_date?: string
-  active?: boolean
+  id: number
+  title: string | null
+  description: string | null
+  link: string | null
+  location: string | null
+  key_points: Record<string, string> | null
+  start_date: string | null
+  end_date: string | null
 }
 
-const HOME_ARROW = (
-  <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <polyline points="12 19 5 12 12 5" />
-  </svg>
-)
-
-function normalizeProject(project: ApiProject, index: number): ProjectCard {
-  const title = project.title ?? project.name ?? `Project ${index + 1}`
-  const summary =
-    project.summary ??
-    project.description ??
-    'A project card loaded from the backend API.'
-
-  // Convert key_points object to array of strings
-  let keyPoints: string[] = []
-  if (project.key_points && typeof project.key_points === 'object') {
-    keyPoints = Object.values(project.key_points).map((v) => String(v))
-  }
-
-  // Extract year from start_date if available
-  let year = project.year ? String(project.year) : undefined
-  if (!year && project.start_date) {
-    try {
-      year = new Date(project.start_date).getFullYear().toString()
-    } catch {
-      // Ignore date parsing errors
-    }
-  }
-
+function normalizeProject(project: ApiProject): ProjectCard {
   return {
-    id: String(project.id ?? `project-${index}`),
-    title,
-    summary,
-    year,
-    keyPoints: keyPoints.length > 0 ? keyPoints : undefined,
+    id: String(project.id),
+    title: project.title ?? '',
+    summary: project.description ?? '',
+    keyPoints: keyPointList(project.key_points),
     location: project.location,
     link: project.link,
     startDate: project.start_date,
     endDate: project.end_date,
-    active: project.active !== false, // default to true if not specified
   }
 }
 
@@ -77,21 +43,10 @@ export function ProjectsPage() {
           throw new Error('Failed to load projects')
         }
 
-        return response.json() as Promise<ApiProject[] | { projects?: ApiProject[] }>
+        return response.json() as Promise<ApiProject[]>
       })
-      .then((payload) => {
-        const list = Array.isArray(payload) ? payload : payload.projects
-        if (!Array.isArray(list)) {
-          setProjects([])
-          return
-        }
-
-        // Filter only active projects and normalize them
-        const activeProjects = list
-          .filter((p) => p.active !== false)
-          .map(normalizeProject)
-        
-        setProjects(activeProjects)
+      .then((list) => {
+        setProjects(list.map(normalizeProject).filter((project) => project.title.trim()))
       })
       .catch(() => {
         // Empty array when backend is not ready (shows only GitHub card)
@@ -105,11 +60,11 @@ export function ProjectsPage() {
 
   return (
     <main className={styles.projectsPage}>
+      <title>Projects | Benedikt Hollerauer</title>
       <EdgeArrowButton
         to="/"
         ariaLabel="Return to homepage"
         label="Home"
-        arrow={HOME_ARROW}
         icon={HOME_ICON}
         direction={Direction.Left}
         asReturnButton
@@ -117,7 +72,7 @@ export function ProjectsPage() {
       />
 
       <PageSectionLayout title="Projects" titlePosition="top" navRail="left" className={styles.projectsLayout}>
-        <section className={styles.projectsContent} aria-label="Projects content">
+        <section className={styles.projectsContent}>
           <ProjectCardSlider projects={projects} />
         </section>
       </PageSectionLayout>

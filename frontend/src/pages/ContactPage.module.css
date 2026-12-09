@@ -4,6 +4,7 @@
   min-height: 100dvh;
   color: var(--text-primary);
   overflow: hidden;
+  --contact-info-size: 1.2rem;
 }
 
 .contactShell {
@@ -22,11 +23,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 2.2rem;
   align-items: center;
-  border-radius: 2.2rem;
   padding: 2rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-medium);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
 .contactForm {
@@ -36,51 +33,35 @@
   align-content: start;
 }
 
-.formTitle {
-  margin: 0 0 0.25rem;
-  font-size: 1.55rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+/* Negative margin pulls each label closer to its field than to the field above */
+.contactForm label {
+  margin-bottom: -0.45rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .textField,
 .textArea {
   width: 100%;
-  border-radius: 0.35rem;
+  border-radius: 6px;
   border: 1px solid var(--border-medium);
   background: var(--bg-surface-hover);
   color: var(--text-primary);
   padding: 0.72rem 0.8rem;
   font: inherit;
   font-size: 1rem;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease;
 }
 
 .textField::placeholder,
 .textArea::placeholder {
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
-.textField:focus,
-.textArea:focus {
-  outline: none;
-  border-color: var(--accent-neon);
-  box-shadow: 0 0 0 3px var(--accent-neon-dim);
+.textField:focus-visible,
+.textArea:focus-visible {
+  border-color: var(--accent-primary);
 }
 
 .textArea {
@@ -91,7 +72,7 @@
 .captchaFallback {
   margin-top: 0.2rem;
   border: 1px dashed var(--border-medium);
-  border-radius: 0.75rem;
+  border-radius: 6px;
   padding: 0.7rem 0.8rem;
   font-size: 0.88rem;
   background: var(--bg-surface-hover);
@@ -101,15 +82,14 @@
 .submitButton {
   margin-top: 0.25rem;
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: 6px;
   padding: 0.82rem 1rem;
   font: inherit;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--text-primary);
+  color: var(--accent-contrast);
   background: var(--accent-primary);
   cursor: pointer;
-  transition: transform 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+  transition: background 140ms ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -117,12 +97,7 @@
 }
 
 .submitButton:hover:enabled {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
-}
-
-.submitButton:active:enabled {
-  transform: translateY(0);
+  background: var(--accent-hover);
 }
 
 .submitButton:disabled {
@@ -169,14 +144,12 @@
 
 .infoText {
   font-size: var(--contact-info-size);
-  letter-spacing: 0.01em;
 }
 
 .infoMail {
   color: inherit;
   text-underline-offset: 0.18em;
   font-size: var(--contact-info-size);
-  letter-spacing: 0.02em;
 }
 
 .infoDivider {
@@ -194,45 +167,25 @@
 }
 
 .socialButton {
-  position: relative;
   width: 4.35rem;
   height: 4.35rem;
-  border-radius: 999px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   line-height: 0;
-  overflow: visible;
   background: var(--bg-surface);
   color: var(--text-primary);
   text-decoration: none;
   font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
   border: 1px solid var(--border-medium);
-  transition: all 0.2s ease-in-out;
-}
-
-.socialButton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  opacity: 0;
-  box-shadow: 0 0 0 1px var(--accent-neon);
-  transform: scale(1);
-  transition: all 0.2s ease-in-out;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .socialButton:hover {
   background: var(--accent-primary);
-  color: var(--text-primary);
+  color: var(--accent-contrast);
   border-color: var(--accent-primary);
-}
-
-.socialButton:hover::after {
-  opacity: 1;
-  transform: scale(1.12);
-  transition-timing-function: cubic-bezier(0.37, 0.74, 0.15, 1.65);
 }
 
 .socialIcon {
@@ -261,7 +214,6 @@
   font-size: 0.88rem;
   color: var(--text-muted);
   text-align: center;
-  font-style: italic;
 }
 
 .contactPageReturn {
@@ -273,8 +225,7 @@
   .contactPanel {
     grid-template-columns: 1fr;
     gap: 1.4rem;
-    border-radius: 1.5rem;
-    padding: 1.4rem;
+    padding: 1rem;
   }
 
   .contactInfo {
@@ -282,18 +233,8 @@
     border-top: 1px solid var(--border-subtle);
     padding: 1.3rem 0.25rem 0.2rem;
   }
-}
-
-@media (max-width: 1100px) {
-  .contactPanel {
-    padding: 1rem;
-  }
 
   .textArea {
     min-height: 10rem;
   }
-}
-
-.contactPage {
-  --contact-info-size: 1.2rem;
 }

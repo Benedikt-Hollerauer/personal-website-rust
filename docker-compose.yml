@@ -23,10 +23,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      LOCO_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
-      SMTP_HOST: mailserver
       SMTP_USER: ${SMTP_USER}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY}
@@ -40,10 +38,6 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY}
-        VITE_LINK_GITHUB: ${VITE_LINK_GITHUB}
-        VITE_LINK_INSTAGRAM: ${VITE_LINK_INSTAGRAM}
-        VITE_LINK_LINKEDIN: ${VITE_LINK_LINKEDIN}
-        VITE_LINK_LINKEDIN_SKILLS: ${VITE_LINK_LINKEDIN_SKILLS}
     restart: unless-stopped
     depends_on:
       - backend
@@ -63,7 +57,8 @@ services:
       - frontend
 
   mailserver:
-    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    # Pinned major (= the running 15.1.0): deploys never pull, so upgrade on purpose
+    image: ghcr.io/docker-mailserver/docker-mailserver:15
     hostname: mail.benedikt-hollerauer.com
     restart: unless-stopped
     stop_grace_period: 1m
@@ -82,7 +77,10 @@ services:
       ENABLE_RSPAMD: "1"
       ENABLE_CLAMAV: "0"
       ENABLE_FAIL2BAN: "0"
-      PERMIT_DOCKER: network
+      # Today's default, made explicit: newer releases refuse to start with OpenDKIM keys while it's unset
+      ENABLE_OPENDKIM: "1"
+      # Rewrite the sender of forwarded mail (SRS), so it passes SPF at the forward target
+      ENABLE_SRS: "1"
       SSL_TYPE: manual
       SSL_CERT_PATH: /caddy-data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/mail.benedikt-hollerauer.com/mail.benedikt-hollerauer.com.crt
       SSL_KEY_PATH: /caddy-data/caddy/certificates/acme-v02.api.letsencrypt.org-directory/mail.benedikt-hollerauer.com/mail.benedikt-hollerauer.com.key

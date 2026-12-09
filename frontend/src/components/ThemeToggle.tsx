@@ -1,19 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import styles from './ThemeToggle.module.css'
 
-type Theme = 'light' | 'dark'
+// <html data-theme> is the source of truth; index.html also updates it when the OS scheme changes
+const getTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+const subscribe = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
+  return () => observer.disconnect()
+}
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    return (document.documentElement.getAttribute('data-theme') as Theme) ?? 'light'
-  })
+  const theme = useSyncExternalStore(subscribe, getTheme)
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    localStorage.setItem('theme', theme)
-  }, [theme])
-
-  const toggle = () => setTheme((t) => (t === 'light' ? 'dark' : 'light'))
+  const toggle = () => {
+    const next = theme === 'light' ? 'dark' : 'light'
+    document.documentElement.dataset.theme = next
+    // Toggling back to the OS scheme clears the override, so the page follows the OS again.
+    if (matchMedia('(prefers-color-scheme: dark)').matches === (next === 'dark')) {
+      localStorage.removeItem('color-scheme')
+    } else {
+      localStorage.setItem('color-scheme', next)
+    }
+  }
 
   return (
     <button

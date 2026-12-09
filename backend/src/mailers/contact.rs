@@ -24,6 +24,8 @@ impl Contact {
             mailer::Args {
                 from: Some("contact@benedikt-hollerauer.com".to_string()),
                 to: "contact@benedikt-hollerauer.com".to_string(),
+                // Replying to the notification answers the visitor
+                reply_to: Some(sender_email.to_string()),
                 locals: json!({
                   "name": name,
                   "email": sender_email,
@@ -36,7 +38,7 @@ impl Contact {
         Ok(())
     }
 
-    pub async fn send_autoreply(ctx: &AppContext, name: &str, recipient_email: &str) -> Result<()> {
+    pub async fn send_autoreply(ctx: &AppContext, recipient_email: &str) -> Result<()> {
         Self::mail_template(
             ctx,
             &autoreply,
@@ -44,7 +46,6 @@ impl Contact {
                 from: Some("contact@benedikt-hollerauer.com".to_string()),
                 to: recipient_email.to_string(),
                 locals: json!({
-                  "name": name,
                   "domain": site_url()
                 }),
                 ..Default::default()

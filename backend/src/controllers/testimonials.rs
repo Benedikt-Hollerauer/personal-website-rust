@@ -3,6 +3,7 @@
 #![allow(clippy::unused_async)]
 use loco_rs::prelude::*;
 use crate::models::_entities::testimonials::{Entity as Testimonials, ActiveModel};
+use crate::models::users;
 use sea_orm::{ActiveModelTrait, Set, ColumnTrait, QueryFilter};
 use serde::{Deserialize, Serialize};
 
@@ -13,6 +14,7 @@ pub struct CreateTestimonialParams {
     pub link: Option<String>,
     pub content: String,
     pub active: Option<bool>,
+    pub order: Option<i32>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -25,21 +27,9 @@ pub struct UpdateTestimonialParams {
     pub order: Option<i32>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct ListQuery {
-    pub active: Option<bool>,
-}
-
 #[debug_handler]
-pub async fn list(
-    State(ctx): State<AppContext>,
-    Query(query): Query<ListQuery>,
-) -> Result<Response> {
-    let mut db_query = Testimonials::find();
-    if let Some(active) = query.active {
-        db_query = db_query.filter(crate::models::_entities::testimonials::Column::Active.eq(active));
-    }
-    let items = db_query.all(&ctx.db).await?;
+pub async fn list(State(ctx): State<AppContext>) -> Result<Response> {
+    let items = Testimonials::find().all(&ctx.db).await?;
     format::json(items)
 }
 
@@ -54,6 +44,7 @@ pub async fn get_active(State(ctx): State<AppContext>) -> Result<Response> {
 
 #[debug_handler]
 pub async fn create(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Json(params): Json<CreateTestimonialParams>,
 ) -> Result<Response> {
@@ -63,7 +54,7 @@ pub async fn create(
         link: Set(params.link),
         content: Set(params.content),
         active: Set(params.active.unwrap_or(true)),
-        order: Set(0),
+        order: Set(params.order.unwrap_or(0)),
         ..Default::default()
     };
 
@@ -85,6 +76,7 @@ pub async fn get_item(
 
 #[debug_handler]
 pub async fn update_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
     Json(params): Json<UpdateTestimonialParams>,
@@ -121,6 +113,7 @@ pub async fn update_item(
 
 #[debug_handler]
 pub async fn delete_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
 ) -> Result<Response> {

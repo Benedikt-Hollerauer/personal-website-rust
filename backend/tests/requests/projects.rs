@@ -7,6 +7,8 @@ use sea_orm::{ActiveModelTrait, EntityTrait};
 use sea_orm::ActiveValue::Set;
 use serde_json::json;
 
+use super::prepare_data;
+
 // Helper function to create a test project
 async fn seed_project(
     ctx: &AppContext,
@@ -39,7 +41,7 @@ async fn can_get_empty_projects_list() {
         
         let text = res.text();
         let json: serde_json::Value = serde_json::from_str(&text)
-            .expect(&format!("Failed to parse JSON response: {}", text));
+            .unwrap_or_else(|_| panic!("Failed to parse JSON response: {}", text));
         assert!(json.is_array(), "Response should be an array. Got: {}", json);
         assert_eq!(json.as_array().unwrap().len(), 0, "Response should contain empty array");
     })
@@ -60,7 +62,7 @@ async fn can_get_projects_list() {
         
         let text = res.text();
         let json: serde_json::Value = serde_json::from_str(&text)
-            .expect(&format!("Failed to parse JSON: {}", text));
+            .unwrap_or_else(|_| panic!("Failed to parse JSON: {}", text));
         assert!(json.is_array(), "Response should be an array");
         let arr = json.as_array().unwrap();
         assert!(arr.len() >= 2, "Should have at least 2 projects");
@@ -87,7 +89,7 @@ async fn can_get_projects_with_inactive() {
         
         let text = res.text();
         let json: serde_json::Value = serde_json::from_str(&text)
-            .expect(&format!("Failed to parse JSON: {}", text));
+            .unwrap_or_else(|_| panic!("Failed to parse JSON: {}", text));
         assert!(json.is_array(), "Response should be an array");
         let arr = json.as_array().unwrap();
         assert!(arr.len() >= 2, "Should have at least 2 projects");
@@ -106,6 +108,8 @@ async fn can_get_projects_with_inactive() {
 #[serial]
 async fn can_create_project() {
     request::<App, _, _>(|request, ctx| async move {
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         let payload = json!({
             "title": "New Test Project",
             "description": "A new project created via API",
@@ -115,7 +119,7 @@ async fn can_create_project() {
             "end_date": "2026-03-31"
         });
 
-        let res = request.post("/api/projects").json(&payload).await;
+        let res = request.post("/api/projects").add_header(auth_key, auth_value).json(&payload).await;
         assert_eq!(
             res.status_code(),
             200,
@@ -124,7 +128,7 @@ async fn can_create_project() {
 
         let text = res.text();
         let json: serde_json::Value = serde_json::from_str(&text)
-            .expect(&format!("Failed to parse JSON: {}", text));
+            .unwrap_or_else(|_| panic!("Failed to parse JSON: {}", text));
         
         assert_eq!(json.get("title").and_then(|t| t.as_str()), Some("New Test Project"));
         assert_eq!(json.get("description").and_then(|t| t.as_str()), Some("A new project created via API"));
@@ -147,7 +151,9 @@ async fn can_create_project() {
 #[tokio::test]
 #[serial]
 async fn can_create_project_with_key_points() {
-    request::<App, _, _>(|request, _ctx| async move {
+    request::<App, _, _>(|request, ctx| async move {
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         let payload = json!({
             "title": "Project with Points",
             "description": "Has key points",
@@ -157,12 +163,12 @@ async fn can_create_project_with_key_points() {
             }
         });
 
-        let res = request.post("/api/projects").json(&payload).await;
+        let res = request.post("/api/projects").add_header(auth_key, auth_value).json(&payload).await;
         assert_eq!(res.status_code(), 200);
 
         let text = res.text();
         let json: serde_json::Value = serde_json::from_str(&text)
-            .expect(&format!("Failed to parse JSON: {}", text));
+            .unwrap_or_else(|_| panic!("Failed to parse JSON: {}", text));
         
         assert_eq!(json.get("title").and_then(|t| t.as_str()), Some("Project with Points"));
         
@@ -211,6 +217,8 @@ async fn get_nonexistent_project_returns_404() {
 async fn can_update_project_title() {
     request::<App, _, _>(|request, ctx| async move {
         let project = seed_project(&ctx, "Original Title", true).await;
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         
         let payload = json!({
             "title": "Updated Title"
@@ -218,6 +226,7 @@ async fn can_update_project_title() {
 
         let res = request
             .patch(&format!("/api/projects/{}", project.id))
+            .add_header(auth_key, auth_value)
             .json(&payload)
             .await;
         
@@ -236,6 +245,8 @@ async fn can_update_project_title() {
 async fn can_toggle_project_active_status() {
     request::<App, _, _>(|request, ctx| async move {
         let project = seed_project(&ctx, "Toggleable", true).await;
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         
         // Deactivate the project
         let payload = json!({
@@ -244,6 +255,7 @@ async fn can_toggle_project_active_status() {
 
         let res = request
             .patch(&format!("/api/projects/{}", project.id))
+            .add_header(auth_key.clone(), auth_value.clone())
             .json(&payload)
             .await;
         
@@ -259,6 +271,7 @@ async fn can_toggle_project_active_status() {
 
         let res = request
             .patch(&format!("/api/projects/{}", project.id))
+            .add_header(auth_key, auth_value)
             .json(&payload)
             .await;
         
@@ -274,6 +287,8 @@ async fn can_toggle_project_active_status() {
 async fn can_update_multiple_fields() {
     request::<App, _, _>(|request, ctx| async move {
         let project = seed_project(&ctx, "Original", true).await;
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         
         let payload = json!({
             "title": "Updated Project",
@@ -284,6 +299,7 @@ async fn can_update_multiple_fields() {
 
         let res = request
             .patch(&format!("/api/projects/{}", project.id))
+            .add_header(auth_key, auth_value)
             .json(&payload)
             .await;
         
@@ -304,11 +320,14 @@ async fn can_update_multiple_fields() {
 async fn can_delete_project() {
     request::<App, _, _>(|request, ctx| async move {
         let project = seed_project(&ctx, "To Delete", true).await;
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         let project_id = project.id;
         
         // Delete the project
         let res = request
             .delete(&format!("/api/projects/{}", project_id))
+            .add_header(auth_key, auth_value)
             .await;
         
         assert_eq!(res.status_code(), 200);
@@ -331,8 +350,10 @@ async fn can_delete_project() {
 #[tokio::test]
 #[serial]
 async fn delete_nonexistent_project_returns_404() {
-    request::<App, _, _>(|request, _ctx| async move {
-        let res = request.delete("/api/projects/99999").await;
+    request::<App, _, _>(|request, ctx| async move {
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
+        let res = request.delete("/api/projects/99999").add_header(auth_key, auth_value).await;
         assert_eq!(res.status_code(), 404);
     })
     .await;
@@ -344,6 +365,8 @@ async fn delete_nonexistent_project_returns_404() {
 async fn can_update_project_dates() {
     request::<App, _, _>(|request, ctx| async move {
         let project = seed_project(&ctx, "Date Project", true).await;
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         
         let payload = json!({
             "start_date": "2025-01-01",
@@ -352,6 +375,7 @@ async fn can_update_project_dates() {
 
         let res = request
             .patch(&format!("/api/projects/{}", project.id))
+            .add_header(auth_key, auth_value)
             .json(&payload)
             .await;
         
@@ -370,6 +394,8 @@ async fn can_update_project_dates() {
 async fn partial_update_preserves_other_fields() {
     request::<App, _, _>(|request, ctx| async move {
         let project = seed_project(&ctx, "Original Title", true).await;
+        let token = prepare_data::init_user_login(&request, &ctx).await;
+        let (auth_key, auth_value) = prepare_data::auth_header(&token);
         
         // Update only title
         let payload = json!({
@@ -378,6 +404,7 @@ async fn partial_update_preserves_other_fields() {
 
         let res = request
             .patch(&format!("/api/projects/{}", project.id))
+            .add_header(auth_key, auth_value)
             .json(&payload)
             .await;
         

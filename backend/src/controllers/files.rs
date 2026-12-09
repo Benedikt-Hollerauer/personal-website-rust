@@ -1,4 +1,5 @@
-use axum::extract::{Multipart, Path, Query};
+use axum::extract::{DefaultBodyLimit, Multipart, Path, Query};
+use crate::models::users;
 use loco_rs::prelude::*;
 use mime_guess::MimeGuess;
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,17 @@ pub struct ServeQuery {
 }
 
 const UPLOAD_BASE: &str = "uploads";
+
+/// `uploads/<category>/<name>`, or `None` if either part is not a plain upload name.
+pub fn upload_path(category: &str, name: &str) -> Option<PathBuf> {
+    let safe_name = !name.is_empty()
+        && !name.starts_with('.')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    (matches!(category, "skills" | "resources") && safe_name)
+        .then(|| PathBuf::from(UPLOAD_BASE).join(category).join(name))
+}
 
 // Simple query parameter struct for upload endpoint
 #[derive(Debug, Deserialize)]
@@ -32,15 +44,11 @@ struct UploadResponse {
 // -----------------------------------------------------------------------------
 #[debug_handler]
 pub async fn upload(
+    _auth: auth::JWTWithUser<users::Model>,
     State(_ctx): State<AppContext>,
     Query(query): Query<UploadQuery>,
     mut multipart: Multipart,
 ) -> Result<Response> {
-    // sanitize category to avoid traversal (allow letters, numbers, dash, underscore)
-    if query.category.is_empty() || query.category.contains(['/', '\\']) {
-        return Err(Error::BadRequest("invalid category".to_string()));
-    }
-
     let mut saved_url: Option<String> = None;
 
     while let Some(field) = multipart
@@ -64,10 +72,11 @@ pub async fn upload(
             .await
             .map_err(|e| Error::BadRequest(e.to_string()))?;
 
-        // determine extension from original filename
+        // determine extension from original filename, kept only if alphanumeric
         let ext = std::path::Path::new(&file_name)
             .extension()
             .and_then(|e| e.to_str())
+            .filter(|e| e.chars().all(|c| c.is_ascii_alphanumeric()))
             .unwrap_or("");
 
         let unique = if ext.is_empty() {
@@ -76,10 +85,11 @@ pub async fn upload(
             format!("{}.{ext}", Uuid::new_v4())
         };
 
-        let mut dest_path = PathBuf::from(UPLOAD_BASE);
-        dest_path.push(&query.category);
-        tokio::fs::create_dir_all(&dest_path).await?;
-        dest_path.push(&unique);
+        let dest_path = upload_path(&query.category, &unique)
+            .ok_or_else(|| Error::BadRequest("invalid category".to_string()))?;
+        if let Some(dir) = dest_path.parent() {
+            tokio::fs::create_dir_all(dir).await?;
+        }
 
         tokio::fs::write(&dest_path, &data).await?;
 
@@ -104,14 +114,7 @@ pub async fn serve_file(
     Path((category, filename)): Path<(String, String)>,
     Query(query): Query<ServeQuery>,
 ) -> Result<Response> {
-    // ensure category and filename do not contain path separators
-    if category.contains(['/', '\\']) || filename.contains(['/', '\\']) {
-        return Err(Error::NotFound);
-    }
-
-    let mut path = PathBuf::from(UPLOAD_BASE);
-    path.push(&category);
-    path.push(&filename);
+    let path = upload_path(&category, &filename).ok_or(Error::NotFound)?;
 
     if !path.exists() {
         return Err(Error::NotFound);
@@ -141,39 +144,45 @@ pub async fn serve_file(
     Ok(resp)
 }
 
-// -----------------------------------------------------------------------------
-// DELETE /api/files/:category/:filename
-// Removes the file from disk; returns success even if the file didn't exist.
-// -----------------------------------------------------------------------------
-#[debug_handler]
-pub async fn delete_file(
-    State(_ctx): State<AppContext>,
-    Path((category, filename)): Path<(String, String)>,
-) -> Result<Response> {
-    if category.contains(['/', '\\']) || filename.contains(['/', '\\']) {
-        return Err(Error::BadRequest("invalid path".to_string()));
-    }
-
-    let mut path = PathBuf::from(UPLOAD_BASE);
-    path.push(&category);
-    path.push(&filename);
-
-    let _ = tokio::fs::remove_file(&path).await;
-    format::json(serde_json::json!({"success": true}))
-}
-
 pub fn routes() -> Routes {
     Routes::new()
         .add(
             "/api/upload",
-            post(upload),
+            // matches nginx client_max_body_size 50m; other routes keep Loco's 2 MB default
+            post(upload).layer(DefaultBodyLimit::max(50 * 1024 * 1024)),
         )
         .add(
             "/api/files/{category}/{filename}",
             get(serve_file),
         )
-        .add(
-            "/api/files/{category}/{filename}",
-            delete(delete_file),
-        )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::upload_path;
+    use std::path::PathBuf;
+
+    #[test]
+    fn upload_path_only_accepts_plain_names() {
+        assert_eq!(
+            upload_path("skills", "a1-b_c.png"),
+            Some(PathBuf::from("uploads").join("skills").join("a1-b_c.png"))
+        );
+        assert!(upload_path("resources", "0b1c-uuid.pdf").is_some());
+        for (category, name) in [
+            ("skills", ".."),
+            ("skills", ".env"),
+            ("skills", "a/b"),
+            ("skills", "a\\b"),
+            ("skills", ""),
+            ("skills", "../x"),
+            ("skills", "/etc/passwd"),
+            ("resources", "a b.pdf"),
+            ("other", "a.png"),
+            ("..", "a.png"),
+            ("", "a.png"),
+        ] {
+            assert_eq!(upload_path(category, name), None, "{category:?}/{name:?}");
+        }
+    }
 }

@@ -1094,7 +1094,7 @@ function $p_LMain$__appOnSuccess__Lcore_model_SortableModel__Lcore_model_OrderMo
         throw new $c_s_MatchError(_$1);
       })), $m_s_None$());
     } else {
-      return new $c_Lcom_raquo_airstream_misc_MapSignal($p_LMain$__getVisualizeModel__Lcom_raquo_airstream_core_Signal__Lcore_input_SortingAlgorithmUseCaseInput__Lcom_raquo_airstream_core_Signal($m_LMain$(), $m_LSideMenu$().fc.cz, new $c_Lcore_input_SortingAlgorithmUseCaseInput(sortable, ordering)), new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((_$2) => {
+      return new $c_Lcom_raquo_airstream_misc_MapSignal($p_LMain$__getVisualizeModel__Lcom_raquo_airstream_core_Signal__Lcore_input_SortingAlgorithmUseCaseInput__Lcom_raquo_airstream_core_Signal($m_LMain$(), $m_LSideMenu$().fc.cz, new $c_Lcore_input_SortingAlgorithmUseCaseInput($m_Lcore_useCase_GenerateSortableUseCase$().tb($m_Lmock_inputMock_GenerateSortableInputMock$().kI).ig().H(), ordering)), new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((_$2) => {
         if ((_$2 instanceof $c_s_util_Success)) {
           var value$2 = _$2.bF;
           return $m_LContent$().tW(value$2);
@@ -1202,7 +1202,7 @@ function $p_LNavigationBar$__getSocialIcons__sci_List__Lcom_raquo_laminar_nodes_
   return $x_4.Q($x_3.w(new ($d_Lcom_raquo_laminar_modifiers_Modifier.r().C)([$x_2, $f_Lcom_raquo_laminar_api_Implicits__nodeSeqToModifier__O__Lcom_raquo_laminar_modifiers_RenderableSeq__Lcom_raquo_laminar_modifiers_Modifier(this$3, $x_1, $m_Lcom_raquo_laminar_modifiers_RenderableSeq$collectionSeqRenderable$())])));
 }
 function $p_LNavigationBar$__getExtendCollapseSideMenuIcon__LVisualModel__LVisualModel__Lcom_raquo_laminar_nodes_ReactiveHtmlElement($thiz, extendIcon, retractedIcon) {
-  return $m_Lcom_raquo_laminar_api_package$().b.bh().Q($m_sr_ScalaRunTime$().w(new ($d_Lcom_raquo_laminar_modifiers_Modifier.r().C)([$f_Lcom_raquo_laminar_api_Implicits__seqToSetter__O__Lcom_raquo_laminar_modifiers_RenderableSeq__Lcom_raquo_laminar_modifiers_Setter($m_Lcom_raquo_laminar_api_package$().b, $m_LNavigationBarStyle$().mK, $m_Lcom_raquo_laminar_modifiers_RenderableSeq$collectionSeqRenderable$()), new $c_Lcom_raquo_laminar_modifiers_EventListener(($m_Lcom_raquo_laminar_api_package$(), $m_Lcom_raquo_laminar_keys_EventProcessor$().gw($m_Lcom_raquo_laminar_api_package$().b.fF(), false, false)), new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((_$1) => {
+  return $m_Lcom_raquo_laminar_api_package$().b.lF().Q($m_sr_ScalaRunTime$().w(new ($d_Lcom_raquo_laminar_modifiers_Modifier.r().C)([$f_Lcom_raquo_laminar_api_Implicits__seqToSetter__O__Lcom_raquo_laminar_modifiers_RenderableSeq__Lcom_raquo_laminar_modifiers_Setter($m_Lcom_raquo_laminar_api_package$().b, $m_LNavigationBarStyle$().mK, $m_Lcom_raquo_laminar_modifiers_RenderableSeq$collectionSeqRenderable$()), new $c_Lcom_raquo_laminar_modifiers_EventListener(($m_Lcom_raquo_laminar_api_package$(), $m_Lcom_raquo_laminar_keys_EventProcessor$().gw($m_Lcom_raquo_laminar_api_package$().b.fF(), false, false)), new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((_$1) => {
     $f_Lcom_raquo_airstream_state_Var__update__F1__V($m_LNavigationBar$().gN, new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((_$2) => (!(!(!_$2))))));
   }))), $m_Lcom_raquo_laminar_api_package$().b.i5().Q($m_sr_ScalaRunTime$().w(new ($d_Lcom_raquo_laminar_modifiers_Modifier.r().C)([$f_Lcom_raquo_laminar_api_Implicits__seqToSetter__O__Lcom_raquo_laminar_modifiers_RenderableSeq__Lcom_raquo_laminar_modifiers_Setter($m_Lcom_raquo_laminar_api_package$().b, $m_LNavigationBarStyle$().jy, $m_Lcom_raquo_laminar_modifiers_RenderableSeq$collectionSeqRenderable$()), $m_Lcom_raquo_laminar_api_package$().b.ie().hK(new $c_Lcom_raquo_airstream_misc_MapSignal($thiz.ii, new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((extended) => ((!(!extended)) ? retractedIcon.cY : extendIcon.cY))), $m_s_None$())), $m_Lcom_raquo_laminar_api_package$().b.hM().hK(new $c_Lcom_raquo_airstream_misc_MapSignal($thiz.ii, new $c_sjsr_AnonFunction1_$$Lambda$412915ce24663401f4bc24349a746e1dbd693dc1(((extended$2) => ((!(!extended$2)) ? extendIcon.cX : retractedIcon.cX))), $m_s_None$()))])))])));
 }
@@ -32074,4 +32074,3 @@ var $t_Lcore_model_OrderModel$__Descending = null;
 var $t_Lerror_modelError_SortableModelError$__LessThanTwoElements = null;
 $s_Lrun__main__AT__V(new ($d_T.r().C)([]));
 }).call(this);
-//# sourceMappingURL=main.js.map

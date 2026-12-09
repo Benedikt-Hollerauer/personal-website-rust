@@ -6,11 +6,33 @@ type EdgeArrowButtonProps = {
   to: string
   ariaLabel: string
   label: string
-  arrow: React.ReactNode
   icon: React.ReactNode
   direction: Direction
   className?: string
   asReturnButton?: boolean
+}
+
+const DIRECTION_ARROWS: Record<Direction, React.ReactNode> = {
+  [Direction.Top]: (
+    <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <polyline points="5 12 12 5 19 12" />
+    </svg>
+  ),
+  [Direction.Right]: (
+    <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+  ),
+  [Direction.Bottom]: (
+    <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <polyline points="19 12 12 19 5 12" />
+    </svg>
+  ),
+  [Direction.Left]: (
+    <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <polyline points="12 19 5 12 12 5" />
+    </svg>
+  ),
 }
 
 const DIRECTION_CLASS: Record<Direction, string> = {
@@ -31,7 +53,6 @@ export function EdgeArrowButton({
   to,
   ariaLabel,
   label,
-  arrow,
   icon,
   direction,
   className,
@@ -53,10 +74,10 @@ export function EdgeArrowButton({
       aria-label={ariaLabel}
     >
       <span className={styles.edgeArrowContent} aria-hidden="true" data-edge-content>
-        <span className={styles.edgeArrowArrow} data-edge-arrow>{arrow}</span>
+        <span className={styles.edgeArrowArrow} data-edge-arrow>{DIRECTION_ARROWS[direction]}</span>
         <span className={styles.edgeArrowIcon} data-edge-icon>{icon}</span>
       </span>
-      <span 
+      <span
         className={`${styles.edgeArrowLabel} ${DIRECTION_LABEL_CLASS[direction]}`}
         aria-hidden="true"
         data-edge-label

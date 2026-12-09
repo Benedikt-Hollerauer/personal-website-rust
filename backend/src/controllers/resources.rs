@@ -2,8 +2,10 @@
 #![allow(clippy::unnecessary_struct_initialization)]
 #![allow(clippy::unused_async)]
 use loco_rs::prelude::*;
+use crate::controllers::files::upload_path;
 use crate::models::_entities::resources::{Entity as Resources, ActiveModel};
-use sea_orm::{ActiveModelTrait, Set, ColumnTrait};
+use crate::models::users;
+use sea_orm::{ActiveModelTrait, Set, ColumnTrait, QueryOrder};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -28,7 +30,10 @@ pub struct UpdateResourceParams {
 
 #[debug_handler]
 pub async fn list(State(ctx): State<AppContext>) -> Result<Response> {
-    let items = Resources::find().all(&ctx.db).await?;
+    let items = Resources::find()
+        .order_by_asc(crate::models::_entities::resources::Column::Order)
+        .all(&ctx.db)
+        .await?;
     format::json(items)
 }
 
@@ -36,6 +41,7 @@ pub async fn list(State(ctx): State<AppContext>) -> Result<Response> {
 pub async fn get_active(State(ctx): State<AppContext>) -> Result<Response> {
     let items = Resources::find()
         .filter(crate::models::_entities::resources::Column::Active.eq(true))
+        .order_by_asc(crate::models::_entities::resources::Column::Order)
         .all(&ctx.db)
         .await?;
     format::json(items)
@@ -43,6 +49,7 @@ pub async fn get_active(State(ctx): State<AppContext>) -> Result<Response> {
 
 #[debug_handler]
 pub async fn create(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Json(params): Json<CreateResourceParams>,
 ) -> Result<Response> {
@@ -74,6 +81,7 @@ pub async fn get_item(
 
 #[debug_handler]
 pub async fn update_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
     Json(params): Json<UpdateResourceParams>,
@@ -110,6 +118,7 @@ pub async fn update_item(
 
 #[debug_handler]
 pub async fn delete_item(
+    _auth: auth::JWTWithUser<users::Model>,
     State(ctx): State<AppContext>,
     Path(id): Path<i32>,
 ) -> Result<Response> {
@@ -118,11 +127,13 @@ pub async fn delete_item(
         .await?
         .ok_or_else(|| Error::NotFound)?;
 
-    if !item.resource_url.is_empty() {
-        if let Some(stripped) = item.resource_url.strip_prefix("/api/files/") {
-            let fs_path = std::path::Path::new("uploads").join(stripped);
-            let _ = tokio::fs::remove_file(fs_path).await;
-        }
+    if let Some(fs_path) = item
+        .resource_url
+        .strip_prefix("/api/files/")
+        .and_then(|s| s.split_once('/'))
+        .and_then(|(c, n)| upload_path(c, n))
+    {
+        let _ = tokio::fs::remove_file(fs_path).await;
     }
 
     item.into_active_model().delete(&ctx.db).await?;

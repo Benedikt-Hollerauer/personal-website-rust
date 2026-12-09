@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BackgroundCard } from '../components/BackgroundCard'
 import { EdgeArrowButton } from '../components/EdgeArrowButton'
 import { HOME_ICON } from '../components/EdgeArrowNav'
@@ -7,51 +6,18 @@ import { PageSectionLayout } from '../components/PageSectionLayout'
 import { Direction } from '../types'
 import styles from './ResourcesPage.module.css'
 
-const RESOURCES_HOME_ARROW = (
-  <svg viewBox="0 0 24 24" width="2.4rem" height="2.4rem" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <polyline points="19 12 12 19 5 12" />
-  </svg>
-)
-
 type ApiResource = {
-  id?: string | number
-  title?: string
-  description?: string
-  resource?: string
-  url?: string
-  downloadUrl?: string
-  isCv?: boolean
-  resource_url?: string
-  original_filename?: string
-}
-
-type ResourceCard = {
-  id: string
+  id: number
   title: string
   description: string
-  href: string
-  isCv: boolean
-  originalFilename?: string
+  resource_url: string
+  original_filename: string | null
 }
 
-function normalizeResource(item: ApiResource, index: number): ResourceCard {
-  const title = item.title?.trim() || `Resource ${index + 1}`
-  const description = item.description?.trim() || ''
-  const href = item.downloadUrl || item.resource || item.url || (item as any).resource_url || '#'
-  const isCv = Boolean(item.isCv) || /\bcv\b/i.test(title)
-
-  return {
-    id: String(item.id ?? `resource-${index}`),
-    title,
-    description,
-    href,
-    isCv,
-    originalFilename: item.original_filename,
-  }
-}
+const isCv = (item: ApiResource) => /\bcv\b/i.test(item.title)
 
 export function ResourcesPage() {
-  const [resources, setResources] = useState<ResourceCard[]>([])
+  const [resources, setResources] = useState<ApiResource[]>([])
 
   useEffect(() => {
     const abortController = new AbortController()
@@ -59,32 +25,28 @@ export function ResourcesPage() {
     fetch('/api/resources-public', { signal: abortController.signal })
       .then((response) => {
         if (!response.ok) throw new Error('Failed to load resources')
-        return response.json() as Promise<ApiResource[] | { resources?: ApiResource[] }>
+        return response.json() as Promise<ApiResource[]>
       })
-      .then((payload) => {
-        const list = Array.isArray(payload) ? payload : payload.resources
-        if (!Array.isArray(list) || list.length === 0) {
-          setResources([])
-          return
-        }
-        setResources(list.map(normalizeResource))
+      .then((list) => {
+        // CV first; the stable sort keeps the API order otherwise
+        setResources(
+          list
+            .filter((item) => item.title.trim() && item.resource_url)
+            .sort((a, b) => Number(isCv(b)) - Number(isCv(a))),
+        )
       })
       .catch(() => setResources([]))
 
     return () => abortController.abort()
   }, [])
 
-  const sortedResources = useMemo(() => {
-    return [...resources].sort((a, b) => Number(b.isCv) - Number(a.isCv))
-  }, [resources])
-
   return (
     <main className={styles.resourcesPage}>
+      <title>Resources | Benedikt Hollerauer</title>
       <EdgeArrowButton
         to="/"
         ariaLabel="Return to homepage"
         label="Home"
-        arrow={RESOURCES_HOME_ARROW}
         icon={HOME_ICON}
         direction={Direction.Bottom}
         asReturnButton
@@ -92,30 +54,25 @@ export function ResourcesPage() {
       />
 
       <PageSectionLayout title="Resources" titlePosition="left" navRail="bottom" className={styles.resourcesLayout}>
-        {sortedResources.length > 0 && (
-          <motion.section
-            className={styles.resourcesGrid}
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {sortedResources.map((item, index) => (
+        {resources.length > 0 && (
+          <section className={styles.resourcesGrid}>
+            {resources.map((item) => (
               <BackgroundCard
                 key={item.id}
                 as="article"
                 size="md"
-                className={`${styles.resourceCard} ${item.isCv ? styles.resourceCardCv : ''}`}
+                className={`${styles.resourceCard} ${isCv(item) ? styles.resourceCardCv : ''}`}
               >
                 <h2>{item.title}</h2>
                 {item.description && <p>{item.description}</p>}
                 <a
                   className={styles.downloadButton}
                   href={(() => {
-                    const url = item.href
+                    const url = item.resource_url
                     if (!url.startsWith('/api/files/')) return url
                     // Use original upload filename if stored, otherwise fall back to title + extension
-                    if (item.originalFilename) {
-                      return `${url}?name=${encodeURIComponent(item.originalFilename)}`
+                    if (item.original_filename) {
+                      return `${url}?name=${encodeURIComponent(item.original_filename)}`
                     }
                     const lastSegment = url.split('/').pop() || ''
                     const dot = lastSegment.lastIndexOf('.')
@@ -128,10 +85,9 @@ export function ResourcesPage() {
                 >
                   Download
                 </a>
-                {item.isCv && index === 0 && <span className={styles.cvBadge}>Highlighted</span>}
               </BackgroundCard>
             ))}
-          </motion.section>
+          </section>
         )}
       </PageSectionLayout>
     </main>

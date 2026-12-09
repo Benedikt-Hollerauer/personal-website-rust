@@ -1,13 +1,10 @@
 .card {
-  border-radius: 1.6rem;
-  border: 1px solid var(--border-medium);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .cardSm {
-  border-radius: 1.3rem;
   padding: 0.65rem;
 }
 

@@ -1,58 +1,77 @@
-.skillsGallery {
-  padding: 3rem 2rem;
-  max-width: min(100%, 75rem);
-  margin: 0 auto;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 40vw), 1fr));
-  gap: 2rem;
-  margin-top: 2rem;
-}
-
-.skillCard {
+.skillsRow {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: clamp(1.2rem, 2vw, 1.8rem);
   align-items: center;
+  justify-content: center;
+}
+
+.skillTile {
+  width: clamp(6rem, 8vw, 7.5rem);
+  height: clamp(6rem, 8vw, 7.5rem);
+  display: grid;
+  place-items: center;
   text-align: center;
-  transition: transform 0.3s, box-shadow 0.3s;
-  padding: 1.5rem;
-  border-radius: 8px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  position: relative;
+  transition: border-color 200ms ease;
 }
 
-.skillCard:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
-  border-color: var(--accent-primary);
+.skillTile:hover {
+  border-color: var(--border-accent);
 }
 
-.skillIcon {
-  width: clamp(48px, 12vw, 80px);
-  height: clamp(48px, 12vw, 80px);
-  margin-bottom: 1rem;
+/* Link wrapper around a tile; the tile itself carries the card look */
+.skillTileClickable {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.skillIconImage {
+  max-width: 70%;
+  max-height: 70%;
   object-fit: contain;
   filter: brightness(0.9);
 }
 
-.skillName {
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+.skillFallbackIcon {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
   color: var(--text-primary);
 }
 
-.skillLink {
-  font-size: 0.9rem;
-  color: var(--accent-neon);
-  text-decoration: none;
-  transition: color 0.2s;
+.skillLabel {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 0.6rem);
+  font-size: 0.6rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
 }
 
-.skillLink:hover {
-  color: var(--accent-primary);
-  text-decoration: underline;
+.skillLabelHidden {
+  display: none;
+}
+
+.moreSkills span {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.moreSkills small {
+  margin-top: -0.2rem;
+  font-size: 0.6rem;
+}
+
+.emptySection {
+  text-align: center;
+  color: var(--text-secondary);
 }
 
 .loading {
@@ -65,7 +84,7 @@
 
 .spinner {
   border: 3px solid var(--bg-surface-hover);
-  border-top: 3px solid var(--accent-neon);
+  border-top: 3px solid var(--accent-primary);
   border-radius: 50%;
   width: 30px;
   height: 30px;
@@ -78,13 +97,6 @@
   100% { transform: rotate(360deg); }
 }
 
-.empty {
-  text-align: center;
-  padding: 2rem;
-  color: var(--text-secondary);
-  font-style: italic;
-}
-
 /* ── Skill tooltip ── */
 .tooltipWrapper {
   position: relative;
@@ -95,24 +107,33 @@
   position: absolute;
   bottom: calc(100% + 10px);
   left: 50%;
-  transform: translateX(-50%) translateY(4px);
+  transform: translateX(-50%);
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-medium);
-  border-radius: 0.55rem;
+  border-radius: 6px;
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--border-accent);
+  transition: opacity 0.15s ease;
   z-index: 50;
 }
 
-.tooltipWrapper:hover::after {
+.tooltipWrapper:hover::after,
+.tooltipWrapper:focus-within::after {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 1100px) {
+  .skillTile {
+    width: 5.3rem;
+    height: 5.3rem;
+  }
+
+  .skillFallbackIcon {
+    font-size: 1.45rem;
+  }
 }

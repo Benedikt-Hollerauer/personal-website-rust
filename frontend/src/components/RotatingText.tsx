@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import styles from './RotatingText.module.css'
 
 const TEXTS = [
-  "Hey 👋",
-  "I'm Bene 😄",
-  "A passionate software engineer 💻",
-  "Feel free to explore 🗺️",
+  "Hey",
+  "I'm Bene",
+  "A passionate software engineer",
+  "Feel free to explore",
 ]
 
 const DELAY_MS = 2500
@@ -28,13 +28,15 @@ class TextScramble {
   }
 
   setText(newText: string): Promise<void> {
-    const oldText = this.el.innerText
-    const length = Math.max(oldText.length, newText.length)
+    // Spread into code points so multi-unit characters are never split
+    const oldChars = [...this.el.innerText]
+    const newChars = [...newText]
+    const length = Math.max(oldChars.length, newChars.length)
     const promise = new Promise<void>(resolve => (this.resolve = resolve))
     this.queue = []
     for (let i = 0; i < length; i++) {
-      const from = oldText[i] ?? ''
-      const to = newText[i] ?? ''
+      const from = oldChars[i] ?? ''
+      const to = newChars[i] ?? ''
       const start = Math.floor(Math.random() * 40)
       const end = start + Math.floor(Math.random() * 40)
       this.queue.push({ from, to, start, end })
@@ -49,7 +51,8 @@ class TextScramble {
     let output = ''
     let complete = 0
     for (let i = 0; i < this.queue.length; i++) {
-      let { from, to, start, end, char } = this.queue[i]
+      const { from, to, start, end } = this.queue[i]
+      let { char } = this.queue[i]
       if (this.frame >= end) {
         complete++
         output += to
@@ -88,7 +91,7 @@ export function RotatingText() {
     const el = elRef.current
     if (!el) return
 
-    if (animationDone) {
+    if (animationDone || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.innerText = TEXTS[TEXTS.length - 1]
       return
     }
@@ -118,5 +121,5 @@ export function RotatingText() {
     }
   }, [])
 
-  return <span ref={elRef} className={styles.rotatingText} aria-live="polite" />
+  return <span ref={elRef} className={styles.rotatingText} />
 }

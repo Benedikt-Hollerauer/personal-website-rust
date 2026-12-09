@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      {
+        // Set the theme before first paint: the stored choice, else the OS scheme (followed live while nothing is stored).
+        const media = matchMedia('(prefers-color-scheme: dark)')
+        const applyTheme = () => {
+          document.documentElement.dataset.theme = localStorage.getItem('color-scheme') || (media.matches ? 'dark' : 'light')
+        }
+        applyTheme()
+        media.addEventListener('change', applyTheme)
+      }
+    </script>
 
     <title>Benedikt Hollerauer</title>
     <meta name="description" content="Benedikt Hollerauer — Software Engineer specialising in Rust, TypeScript and backend systems." />
@@ -27,10 +39,6 @@
 
     <!-- Canonical -->
     <link rel="canonical" href="https://benedikt-hollerauer.com/" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

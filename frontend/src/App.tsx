@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useMemo, useRef } from 'react'
-import { Route, Routes } from 'react-router-dom'
-import { useLocation } from 'react-router-dom'
+import { lazy, Suspense, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ParticleBackground } from './components/ParticleBackground'
 import styles from './App.module.css'
 import { HomePage } from './pages/HomePage'
@@ -9,15 +8,16 @@ import { AboutPage } from './pages/AboutPage'
 import { ContactPage } from './pages/ContactPage'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { ResourcesPage } from './pages/ResourcesPage'
-import { LoginPage } from './pages/LoginPage'
-import { AdminPage } from './pages/AdminPage'
-import { AdminProjectsPage } from './pages/AdminProjectsPage'
-import { AboutTextsAdminPage } from './pages/AboutTextsAdminPage'
-import { SkillsAdminPage } from './pages/SkillsAdminPage'
-import { TimelineAdminPage } from './pages/TimelineAdminPage'
-import { ResourcesAdminPage } from './pages/ResourcesAdminPage'
-import { TestimonialsAdminPage } from './pages/TestimonialsAdminPage'
 import { ProtectedRoute } from './components/ProtectedRoute'
+
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
+const AdminProjectsPage = lazy(() => import('./pages/AdminProjectsPage').then((m) => ({ default: m.AdminProjectsPage })))
+const AboutTextsAdminPage = lazy(() => import('./pages/AboutTextsAdminPage').then((m) => ({ default: m.AboutTextsAdminPage })))
+const SkillsAdminPage = lazy(() => import('./pages/SkillsAdminPage').then((m) => ({ default: m.SkillsAdminPage })))
+const TimelineAdminPage = lazy(() => import('./pages/TimelineAdminPage').then((m) => ({ default: m.TimelineAdminPage })))
+const ResourcesAdminPage = lazy(() => import('./pages/ResourcesAdminPage').then((m) => ({ default: m.ResourcesAdminPage })))
+const TestimonialsAdminPage = lazy(() => import('./pages/TestimonialsAdminPage').then((m) => ({ default: m.TestimonialsAdminPage })))
 
 type CanvasPoint = {
   x: number
@@ -68,102 +68,37 @@ function getDirection(fromPath: string, toPath: string): TransitionDirection {
 
 function App() {
   const location = useLocation()
-  const previousPathRef = useRef(location.pathname)
+  const [previousPath, setPreviousPath] = useState(location.pathname)
+  const [direction, setDirection] = useState<TransitionDirection>({ x: 0, y: 0 })
 
-  const direction = useMemo(
-    () => getDirection(previousPathRef.current, location.pathname),
-    [location.pathname],
-  )
-
-  useEffect(() => {
-    previousPathRef.current = location.pathname
-  }, [location.pathname])
+  // Derive the slide direction from the previous path while rendering the new one
+  if (location.pathname !== previousPath) {
+    setPreviousPath(location.pathname)
+    setDirection(getDirection(previousPath, location.pathname))
+  }
 
   // Check if current route is admin or login (no canvas transitions)
   const isAdminRoute =
     location.pathname === '/login' || location.pathname.startsWith('/admin')
 
-  // Backend test
-  // const [message, setMessage] = useState<string>("Loading...")
-
-  // useEffect(() => {
-  //   // This hits http://localhost:5173/api/projects 
-  //   // Vite proxies it to http://localhost:5150/api/projects
-  //   fetch('/api/projects')
-  //     .then((res) => res.json())
-  //     .then((data) => setMessage(data))
-  //     .catch((err) => setMessage("Error connecting to backend: " + err));
-  // }, [])
-
-  // return (
-  //   <div style={{ padding: '40px', fontFamily: 'sans-serif' }}>
-  //     <h1>Portfolio Test</h1>
-  //     <p>Backend says: <strong>{message}</strong></p>
-  //   </div>
-  // )
-
   // Admin routes bypass canvas transition system
   if (isAdminRoute) {
     return (
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute>
-              <AdminPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/projects"
-          element={
-            <ProtectedRoute>
-              <AdminProjectsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/about-texts"
-          element={
-            <ProtectedRoute>
-              <AboutTextsAdminPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/skills"
-          element={
-            <ProtectedRoute>
-              <SkillsAdminPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/timeline"
-          element={
-            <ProtectedRoute>
-              <TimelineAdminPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/resources"
-          element={
-            <ProtectedRoute>
-              <ResourcesAdminPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/testimonials"
-          element={
-            <ProtectedRoute>
-              <TestimonialsAdminPage />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/projects" element={<AdminProjectsPage />} />
+            <Route path="/admin/about-texts" element={<AboutTextsAdminPage />} />
+            <Route path="/admin/skills" element={<SkillsAdminPage />} />
+            <Route path="/admin/timeline" element={<TimelineAdminPage />} />
+            <Route path="/admin/resources" element={<ResourcesAdminPage />} />
+            <Route path="/admin/testimonials" element={<TestimonialsAdminPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </Suspense>
     )
   }
 
@@ -193,6 +128,7 @@ function App() {
               path="/contact"
               element={<ContactPage />}
             />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.div>
       </AnimatePresence>

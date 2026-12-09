@@ -1,45 +1,28 @@
 :root {
   /* === Light Mode Palette (default) === */
-  --bg-primary: #F8FAFB;
+  --bg-primary: #F6F6F7;
   --bg-surface: #FFFFFF;
-  --bg-surface-hover: #F0F4F8;
+  --bg-surface-hover: #EEEEF0;
 
-  --accent-primary: #7C3AED;
-  --accent-hover: #6D28D9;
-  --accent-neon: #7C3AED;
-  --accent-neon-dim: rgba(124, 58, 237, 0.08);
+  --accent-primary: #1A56C4;
+  --accent-hover: #15469F;
+  --accent-contrast: #FFFFFF;
+  --accent-dim: rgba(26, 86, 196, 0.08);
 
-  --text-primary: #1A1F36;
-  --text-secondary: #4A5568;
-  --text-muted: #A0AEC0;
+  --text-primary: #1B1C1D;
+  --text-secondary: #4B4D50;
+  --text-muted: #64676A;
 
-  --border-subtle: #E2E8F0;
-  --border-medium: #CBD5E0;
-  --border-accent: rgba(124, 58, 237, 0.35);
+  --border-subtle: #E2E2E5;
+  --border-medium: #CCCDD1;
+  --border-accent: rgba(26, 86, 196, 0.35);
 
   --color-success: #16A34A;
   --color-error: #DC2626;
   --color-warning: #D97706;
 
-  /* Glass / gradient helpers */
-  --nav-glass: rgba(248, 250, 251, 0.95);
-  --card-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 250, 251, 0.92) 100%);
-  --timeline-card-gradient: linear-gradient(170deg, rgba(255, 255, 255, 0.97), rgba(248, 250, 251, 0.92));
-  --bg-glow:
-    radial-gradient(ellipse 70% 55% at 75% 35%, rgba(124, 58, 237, 0.10) 0%, transparent 65%),
-    radial-gradient(ellipse 40% 40% at 20% 70%, rgba(124, 58, 237, 0.06) 0%, transparent 60%);
-
-  /* Legacy aliases */
-  --color-dark: #1A1F36;
-  --color-light: #F8FAFB;
-  --color-text: #1A1F36;
-  --color-accent: #7C3AED;
-
-  /* Typography */
-  --font-size-body: 1rem;
-  --font-size-body-lg: 1.2rem;
-
-  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: light;
+  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   line-height: 1.6;
   font-weight: 400;
   font-synthesis: none;
@@ -50,51 +33,37 @@
 
 [data-theme="dark"] {
   /* === Dark Mode Palette === */
-  --bg-primary: #0D1117;
-  --bg-surface: #161B22;
-  --bg-surface-hover: #21262D;
+  --bg-primary: #151617;
+  --bg-surface: #1C1E1F;
+  --bg-surface-hover: #242728;
 
-  --accent-primary: #8B5CF6;
-  --accent-hover: #7C3AED;
-  --accent-neon: #A78BFA;
-  --accent-neon-dim: rgba(139, 92, 246, 0.12);
+  --accent-primary: #8AB4F8;
+  --accent-hover: #A8C7FA;
+  --accent-contrast: #151617;
+  --accent-dim: rgba(138, 180, 248, 0.12);
 
-  --text-primary: #E6EDF3;
-  --text-secondary: #B8C8D8;
-  --text-muted: #8090A4;
+  --text-primary: #E6E7E9;
+  --text-secondary: #AEB1B4;
+  --text-muted: #8E9295;
 
-  --border-subtle: #21262D;
-  --border-medium: #30363D;
-  --border-accent: rgba(139, 92, 246, 0.4);
+  --border-subtle: #2B2D2F;
+  --border-medium: #3B3E40;
+  --border-accent: rgba(138, 180, 248, 0.4);
 
   --color-success: #22C55E;
   --color-error: #F85149;
   --color-warning: #D29922;
 
-  /* Glass / gradient helpers */
-  --nav-glass: rgba(22, 27, 34, 0.95);
-  --card-gradient: linear-gradient(135deg, rgba(22, 27, 34, 0.95) 0%, rgba(13, 17, 23, 0.85) 100%);
-  --timeline-card-gradient: linear-gradient(170deg, rgba(22, 27, 34, 0.96), rgba(13, 17, 23, 0.9));
-  --bg-glow:
-    radial-gradient(ellipse 70% 55% at 75% 35%, rgba(139, 92, 246, 0.07) 0%, transparent 65%),
-    radial-gradient(ellipse 40% 40% at 20% 70%, rgba(139, 92, 246, 0.04) 0%, transparent 60%);
-
-  /* Legacy aliases */
-  --color-dark: #161B22;
-  --color-light: #E6EDF3;
-  --color-text: #E6EDF3;
-  --color-accent: #A78BFA;
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
-*::-webkit-scrollbar {
-  width: 0;
-  height: 0;
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 html {
@@ -106,7 +75,6 @@ body {
   min-width: 320px;
   background: var(--bg-primary);
   color: var(--text-primary);
-  transition: background-color 0.3s ease, color 0.3s ease;
   position: relative;
 }
 
@@ -115,6 +83,12 @@ body {
   z-index: 0;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+/* Single-colour emoji */
+.emoji {
+  color: transparent;
+  text-shadow: 0 0 0 var(--text-secondary);
 }
 
 .grecaptcha-badge {

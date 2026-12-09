@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import styles from './AdminLayout.module.css'
 
 interface AdminLayoutProps {
   children: ReactNode
-  pageTitle?: string
+  pageTitle: string
   onAddClick?: () => void
   addButtonLabel?: string
 }
@@ -23,7 +23,6 @@ const NAV_ITEMS = [
 export function AdminLayout({ children, pageTitle, onAddClick, addButtonLabel = '+ Add New' }: AdminLayoutProps) {
   const { logout, user } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const handleLogout = () => {
     logout()
@@ -32,24 +31,23 @@ export function AdminLayout({ children, pageTitle, onAddClick, addButtonLabel = 
 
   return (
     <div className={styles.adminLayout}>
+      <title>{`${pageTitle} | Admin`}</title>
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
           <h2 className={styles.sidebarTitle}>Admin Panel</h2>
         </div>
 
         <nav className={styles.sidebarNav}>
-          {NAV_ITEMS.map(({ label, path, exact }) => {
-            const isActive = exact ? location.pathname === path : location.pathname.startsWith(path)
-            return (
-              <button
-                key={path}
-                className={`${styles.menuItem}${isActive ? ` ${styles.menuItemActive}` : ''}`}
-                onClick={() => navigate(path)}
-              >
-                {label}
-              </button>
-            )
-          })}
+          {NAV_ITEMS.map(({ label, path, exact }) => (
+            <NavLink
+              key={path}
+              to={path}
+              end={exact}
+              className={({ isActive }) => `${styles.menuItem}${isActive ? ` ${styles.menuItemActive}` : ''}`}
+            >
+              {label}
+            </NavLink>
+          ))}
         </nav>
 
         <div className={styles.sidebarFooter}>
@@ -64,7 +62,7 @@ export function AdminLayout({ children, pageTitle, onAddClick, addButtonLabel = 
 
       <main className={styles.mainContent}>
         <div className={styles.contentHeader}>
-          <h1 className={styles.pageTitle}>{pageTitle || 'Admin Page'}</h1>
+          <h1 className={styles.pageTitle}>{pageTitle}</h1>
           {onAddClick && (
             <button onClick={onAddClick} className={styles.addButton}>
               {addButtonLabel}

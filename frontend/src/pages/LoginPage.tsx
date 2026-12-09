@@ -43,20 +43,20 @@ export function LoginPage() {
 
   return (
     <div className={styles.loginPage}>
+      <title>Log in | Benedikt Hollerauer</title>
       <div className={styles.loginContainer}>
         <div className={styles.loginCard}>
           <h1 className={styles.loginTitle}>Admin Login</h1>
           <form className={styles.loginForm} onSubmit={handleSubmit}>
             <div className={styles.fieldGroup}>
-              <label htmlFor="email" className={styles.visuallyHidden}>
-                Email
-              </label>
+              <label htmlFor="email">Email</label>
               <input
                 id="email"
+                name="email"
                 type="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="EMAIL"
                 className={styles.textField}
                 required
                 disabled={loading}
@@ -64,15 +64,14 @@ export function LoginPage() {
             </div>
 
             <div className={styles.fieldGroup}>
-              <label htmlFor="password" className={styles.visuallyHidden}>
-                Password
-              </label>
+              <label htmlFor="password">Password</label>
               <input
                 id="password"
+                name="password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="PASSWORD"
                 className={styles.textField}
                 required
                 disabled={loading}
@@ -93,7 +92,7 @@ export function LoginPage() {
               </label>
             </div>
 
-            {error && <div className={styles.errorMessage}>{error}</div>}
+            {error && <div className={styles.errorMessage} role="alert">{error}</div>}
 
             <button
               type="submit"
